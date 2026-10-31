@@ -210,6 +210,9 @@ class VoiceTypingEngine:
         self._last_auto_scene: Optional[str] = None  # 上次自动识别的场景名，用于去重日志/广播
         self._ws_clients: list[WebSocket] = []
         self._asr_connected = False  # 新增：ASR连接状态
+        # listen_once(): 外部程序（如 agent-notifications 的语音批准）要"听一句话拿回文字"，
+        # 这时识别结果交给这个 future，不进 LLM 管道、也不打字到当前窗口。
+        self._listen_future: Optional[asyncio.Future] = None
 
         self.window_watcher.on_change(self._on_window_change)
         self.pipeline.on_raw_text(self._on_raw_text)
@@ -702,6 +705,33 @@ class VoiceTypingEngine:
                 })
                 await self._cleanup_recording()
 
+    async def listen_once(self, timeout: float = 8.0) -> dict:
+        """
+        Listen for one sentence and return its text without typing it anywhere.
+        听一句话并返回文字：不进 LLM 整理，不输出到键盘。供其他本地程序调用（语音指令）。
+
+        Uses the configured ASR provider and voiceprint check, same as normal dictation.
+        Returns {"status": "ok", "text": ...} | {"status": "timeout"} | {"status": "busy"} | {"status": "error", "message": ...}
+        """
+        if self._is_recording or self._listen_future is not None:
+            return {"status": "busy"}
+        loop = asyncio.get_running_loop()
+        self._listen_future = loop.create_future()
+        try:
+            self._last_toggle_time = 0.0  # programmatic start: skip the hotkey debounce
+            await self.start_recording()
+            if not self._is_recording:
+                return {"status": "error", "message": "录音没有启动（ASR 未配置或启动失败，详见 VoiceType 日志）"}
+            text = await asyncio.wait_for(asyncio.shield(self._listen_future), timeout=timeout)
+            return {"status": "ok", "text": text}
+        except asyncio.TimeoutError:
+            return {"status": "timeout"}
+        finally:
+            self._listen_future = None
+            if self._is_recording:
+                self._last_toggle_time = 0.0
+                await self.stop_recording()
+
     async def stop_recording(self):
         """Stop voice recording and close ASR session."""
         # Debounce: prevent rapid toggling
@@ -1010,7 +1040,13 @@ class VoiceTypingEngine:
         
         # Clear buffer for next utterance
         self._audio_buffer.clear()
-        
+
+        # listen_once(): hand the sentence to the caller; nothing is typed.
+        if self._listen_future is not None:
+            if not self._listen_future.done() and text.strip():
+                self._listen_future.set_result(text)
+            return
+
         # Process sentence normally
         task = asyncio.create_task(self._process_sentence(text), name="process-sentence")
         task.add_done_callback(_task_done_callback)

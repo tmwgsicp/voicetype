@@ -138,6 +138,22 @@ async def toggle_recording():
         return {"recording": True}
 
 
+class ListenRequest(BaseModel):
+    timeout: float = 8.0
+
+
+@router.post("/listen")
+async def listen_once(req: ListenRequest):
+    """
+    Listen for one sentence and return the recognized text; nothing is typed.
+    听一句话并返回识别文字，不打字。给其他本地程序做语音指令用（如 agent-notifications 的语音批准）。
+    """
+    engine = _get_engine()
+    if not engine:
+        return {"status": "error", "message": "Engine not initialized"}
+    return await engine.listen_once(timeout=max(1.0, min(30.0, req.timeout)))
+
+
 @router.post("/scene")
 async def set_scene(override: SceneOverride):
     engine = _get_engine()
