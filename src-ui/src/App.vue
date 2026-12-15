@@ -6,7 +6,7 @@
   <UApp :toaster="{ position: 'top-right', progress: false, duration: 3000 }">
     <div class="app-root">
       <OnboardingGuide />
-      <SettingsView />
+      <MainLayout />
     </div>
   </UApp>
 </template>
@@ -16,20 +16,14 @@ import { onMounted } from 'vue'
 import { initApi } from './composables/useApi'
 import { useWebSocket } from './composables/useWebSocket'
 import { useFeedback } from './composables/useFeedback'
-import SettingsView from './views/SettingsView.vue'
+import MainLayout from './views/MainLayout.vue'
 import OnboardingGuide from './components/OnboardingGuide.vue'
 
 const ws = useWebSocket()
 const { notify } = useFeedback()
 
-ws.on('recording', (data: any) => {
-  if (data.active) notify.success('开始录音', '请说话，停顿 1 秒自动识别')
-  else notify.info('录音停止', '按 F9 或点击悬浮窗继续')
-})
+// 录音开始/结束由悬浮窗显示，主窗口只提示出错 / the floating widget shows recording state; the main window only reports errors
 ws.on('error', (data: any) => notify.error('出错了', data.message || '操作失败，请重试'))
-ws.on('asr_connected', (data: any) => {
-  if (data.connected) notify.success('ASR 已连接', '语音识别准备就绪')
-})
 
 onMounted(async () => {
   await initApi()
