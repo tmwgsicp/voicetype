@@ -103,6 +103,22 @@ async def list_scenes(enabled_only: bool = False):
     )
 
 
+# 必须排在 /{scene_id} 之前，否则 "active" 会被当成场景 ID / must precede /{scene_id} or "active" is taken as an ID
+@scene_router.get("/active")
+async def get_active_scene():
+    """
+    Get currently active scene.
+    获取当前活动场景。
+    """
+    manager = get_scene_manager()
+    scene = manager.get_active_scene()
+    
+    if not scene:
+        raise HTTPException(status_code=404, detail="No active scene")
+    
+    return SceneResponse(**scene.to_dict())
+
+
 @scene_router.get("/{scene_id}", response_model=SceneResponse)
 async def get_scene(scene_id: str):
     """
@@ -249,21 +265,6 @@ async def clear_scene_override():
                 _engine.pipeline.set_scene(detected_scene)
     
     return {"success": True}
-
-
-@scene_router.get("/active")
-async def get_active_scene():
-    """
-    Get currently active scene.
-    获取当前活动场景。
-    """
-    manager = get_scene_manager()
-    scene = manager.get_active_scene()
-    
-    if not scene:
-        raise HTTPException(status_code=404, detail="No active scene")
-    
-    return SceneResponse(**scene.to_dict())
 
 
 @scene_router.post("/import")
