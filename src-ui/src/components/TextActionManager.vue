@@ -7,39 +7,41 @@
 -->
 <template>
   <div class="ta-manager">
-    <div class="card-hint-block">
-      💡 这些动作会出现在「文本编辑菜单」里（选中文字按 <b>F8</b>）。可自由增删改：动作名、一句话说明，以及给 AI 的改写指令。改完点<b>保存</b>即时生效。
-    </div>
+    <UAlert color="primary" variant="subtle" icon="i-lucide-lightbulb">
+      <template #description>
+        这些动作会出现在「文本编辑菜单」里（选中文字按 <b>F8</b>）。可自由增删改：动作名、一句话说明，以及给 AI 的改写指令。改完点<b>保存</b>即时生效。
+      </template>
+    </UAlert>
 
     <div class="ta-list">
       <div v-for="(a, i) in actions" :key="a.id" class="ta-card">
         <div class="ta-card-head">
           <div class="ta-fields">
-            <input class="ta-input ta-label" v-model="a.label" placeholder="动作名（如 翻译）" maxlength="8" />
-            <input class="ta-input ta-hint" v-model="a.hint" placeholder="一句话说明（如 中英互译）" maxlength="20" />
+            <UInput v-model="a.label" class="ta-label" placeholder="动作名（如 翻译）" :maxlength="8" />
+            <UInput v-model="a.hint" class="ta-hint" placeholder="一句话说明（如 中英互译）" :maxlength="20" />
           </div>
           <div class="ta-ops">
-            <button class="icon-btn" :disabled="i === 0" @click="move(i, -1)" title="上移">↑</button>
-            <button class="icon-btn" :disabled="i === actions.length - 1" @click="move(i, 1)" title="下移">↓</button>
-            <button class="icon-btn danger" @click="remove(i)" title="删除">✕</button>
+            <UButton color="neutral" variant="ghost" icon="i-lucide-arrow-up" square :disabled="i === 0" title="上移" aria-label="上移" @click="move(i, -1)" />
+            <UButton color="neutral" variant="ghost" icon="i-lucide-arrow-down" square :disabled="i === actions.length - 1" title="下移" aria-label="下移" @click="move(i, 1)" />
+            <UButton color="error" variant="ghost" icon="i-lucide-x" square title="删除" aria-label="删除" @click="remove(i)" />
           </div>
         </div>
-        <textarea
-          class="ta-input ta-prompt"
+        <UTextarea
           v-model="a.prompt"
-          rows="2"
+          class="w-full"
+          :rows="2"
           placeholder="给 AI 的改写指令，例如：把下面的文本翻译成英文，保持原意…"
-        ></textarea>
+        />
       </div>
       <p v-if="actions.length === 0" class="ta-empty">还没有动作，点下方「添加动作」或「恢复默认」。</p>
     </div>
 
     <div class="ta-actions-row">
-      <button class="btn" @click="add">＋ 添加动作</button>
-      <button class="btn" @click="resetDefault">恢复默认</button>
+      <UButton color="neutral" variant="outline" icon="i-lucide-plus" label="添加动作" @click="add" />
+      <UButton color="neutral" variant="outline" icon="i-lucide-rotate-ccw" label="恢复默认" @click="resetDefault" />
       <span class="spacer"></span>
       <span v-if="msg" class="ta-msg" :class="msgType">{{ msg }}</span>
-      <button class="btn btn-primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
+      <UButton color="primary" :loading="saving" :label="saving ? '保存中…' : '保存'" @click="save" />
     </div>
   </div>
 </template>
@@ -119,17 +121,7 @@ onMounted(load)
 
 <style scoped>
 .ta-manager { display: flex; flex-direction: column; gap: var(--space-lg); }
-
-.card-hint-block {
-  padding: var(--space-md);
-  background: var(--accent-tint);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-small);
-  font-size: var(--text-subhead);
-  color: var(--label-secondary);
-  line-height: 1.6;
-}
-.card-hint-block b { color: var(--label); font-weight: var(--font-semibold); }
+.ta-manager :deep(b) { color: var(--label); font-weight: var(--font-semibold); }
 
 .ta-list { display: flex; flex-direction: column; gap: var(--space-md); }
 
@@ -146,24 +138,9 @@ onMounted(load)
 .ta-card-head { display: flex; align-items: flex-start; gap: var(--space-sm); }
 .ta-fields { display: flex; gap: var(--space-sm); flex: 1; min-width: 0; }
 
-.ta-input {
-  border: 1px solid var(--separator-opaque);
-  border-radius: var(--radius-control);
-  padding: 7px 10px;
-  font-size: var(--text-body);
-  color: var(--label);
-  background: var(--bg-card);
-  font-family: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.ta-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-tint);
-}
-.ta-label { width: 120px; flex-shrink: 0; font-weight: var(--font-medium); }
+.ta-label { width: 120px; flex-shrink: 0; }
+.ta-label :deep(input) { font-weight: var(--font-medium); }
 .ta-hint { flex: 1; min-width: 0; }
-.ta-prompt { width: 100%; resize: vertical; line-height: 1.5; }
 
 .ta-ops { display: flex; gap: 4px; flex-shrink: 0; }
 

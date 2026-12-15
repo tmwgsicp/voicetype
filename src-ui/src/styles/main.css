@@ -19,3 +19,7 @@
   --ui-bg: var(--bg-card);
   --ui-text: var(--label);
 }
+
+/* 深色模式下 Nuxt UI 的反色字会变深，落在蓝色主按钮上看不清；强调色底上一律白字。
+   In dark mode Nuxt UI's inverted text turns dark; keep text white on the accent fill. */
+.dark .bg-primary.text-inverted { color: #fff; }

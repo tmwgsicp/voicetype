@@ -10,9 +10,13 @@
           <span class="card-title">场景管理</span>
         </div>
 
-        <div class="card-hint-block">
-          根据不同应用和场景自动调整 LLM 提示词,提供更精准的语音输入体验
-        </div>
+        <UAlert
+          class="card-hint"
+          color="primary"
+          variant="subtle"
+          icon="i-lucide-info"
+          description="根据不同应用和场景自动调整 LLM 提示词,提供更精准的语音输入体验"
+        />
 
         <!-- Form Section: Stats & Actions -->
         <div class="form-section">
@@ -28,9 +32,9 @@
               </span>
             </div>
             <div class="actions-group">
-              <button class="btn btn-sm" @click="showImportDialog = true">导入</button>
-              <button class="btn btn-sm" @click="exportScenes">导出</button>
-              <button class="btn btn-primary" @click="showAddDialog = true">+ 新建场景</button>
+              <UButton color="neutral" variant="outline" size="sm" icon="i-lucide-upload" label="导入" @click="showImportDialog = true" />
+              <UButton color="neutral" variant="outline" size="sm" icon="i-lucide-download" label="导出" @click="exportScenes" />
+              <UButton color="primary" icon="i-lucide-plus" label="新建场景" @click="showAddDialog = true" />
             </div>
           </div>
         </div>
@@ -41,9 +45,9 @@
             <div class="banner-content">
               <span class="scene-icon">{{ activeScene.icon }}</span>
               <span class="scene-name">当前场景: {{ activeScene.name }}</span>
-              <span v-if="manualMode" class="badge badge-warning">手动模式</span>
+              <UBadge v-if="manualMode" color="warning" variant="solid" size="sm" label="手动模式" />
             </div>
-            <button v-if="manualMode" class="btn btn-sm" @click="clearOverride">切换自动</button>
+            <UButton v-if="manualMode" color="neutral" variant="outline" size="sm" label="切换自动" @click="clearOverride" />
           </div>
         </div>
 
@@ -51,10 +55,10 @@
         <div class="form-section" style="border-bottom: none;">
           <h3 class="form-section-title">可用场景</h3>
           <div class="scenes-grid">
-            <div 
-              v-for="scene in scenes" 
+            <div
+              v-for="scene in scenes"
               :key="scene.id"
-              :class="['scene-card', { 
+              :class="['scene-card', {
                 active: activeScene?.id === scene.id,
                 disabled: !scene.enabled
               }]"
@@ -65,7 +69,7 @@
                   <div>
                     <h4>
                       {{ scene.name }}
-                      <span v-if="scene.builtin" class="badge badge-success">内置</span>
+                      <UBadge v-if="scene.builtin" color="success" variant="subtle" size="sm" label="内置" class="title-badge" />
                     </h4>
                     <div class="scene-meta" v-if="scene.hotkey || (scene.app_rules && scene.app_rules.length > 0)">
                       <span v-if="scene.hotkey" class="meta-item">快捷键: {{ scene.hotkey }}</span>
@@ -74,24 +78,26 @@
                   </div>
                 </div>
                 <div class="scene-actions">
-                  <button class="btn btn-sm btn-primary" @click="switchToScene(scene)">切换</button>
-                  <button v-if="!scene.builtin" class="btn btn-sm" @click="editScene(scene)">编辑</button>
-                  <button v-if="!scene.builtin" class="btn-icon btn-danger" @click="deleteScene(scene)">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                  </button>
+                  <UButton color="primary" size="sm" label="切换" @click="switchToScene(scene)" />
+                  <UButton v-if="!scene.builtin" color="neutral" variant="outline" size="sm" label="编辑" @click="editScene(scene)" />
+                  <UButton
+                    v-if="!scene.builtin"
+                    color="error"
+                    variant="ghost"
+                    size="sm"
+                    icon="i-lucide-trash-2"
+                    square
+                    aria-label="删除"
+                    @click="deleteScene(scene)"
+                  />
                 </div>
               </div>
-              
+
               <div class="scene-body">
                 <p>{{ scene.prompt.length > 100 ? scene.prompt.substring(0, 100) + '...' : scene.prompt }}</p>
-                <div v-if="scene.app_rules && Array.isArray(scene.app_rules) && scene.app_rules.length > 0" style="margin-top: var(--space-sm);">
-                  <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
-                    <span v-for="app in scene.app_rules.slice(0, 3)" :key="app" class="badge badge-primary">{{ app }}</span>
-                    <span v-if="scene.app_rules.length > 3" class="badge badge-primary">+{{ scene.app_rules.length - 3 }}</span>
-                  </div>
+                <div v-if="scene.app_rules && Array.isArray(scene.app_rules) && scene.app_rules.length > 0" class="app-badges">
+                  <UBadge v-for="app in scene.app_rules.slice(0, 3)" :key="app" color="primary" variant="subtle" size="sm" :label="app" />
+                  <UBadge v-if="scene.app_rules.length > 3" color="primary" variant="subtle" size="sm" :label="`+${scene.app_rules.length - 3}`" />
                 </div>
               </div>
             </div>
@@ -101,99 +107,74 @@
     </div>
 
     <!-- Add/Edit Dialog -->
-    <div v-if="showAddDialog || showEditDialog" class="dialog-overlay" @click.self="closeDialog">
-      <div class="dialog dialog-large">
-        <div class="dialog-header">
-          <h3>{{ showEditDialog ? '编辑场景' : '新建场景' }}</h3>
-          <button class="dialog-close" @click="closeDialog">×</button>
-        </div>
-        <div class="dialog-body">
+    <UModal
+      v-model:open="sceneDialogOpen"
+      :title="showEditDialog ? '编辑场景' : '新建场景'"
+      :ui="{ content: 'sm:max-w-2xl' }"
+    >
+      <template #body>
+        <div class="dialog-form">
           <div class="form-row">
-            <div class="form-group" style="flex: 1;">
-              <label>场景名称 *</label>
-              <input v-model="formData.name" placeholder="例如：VibeCoding 教程">
-            </div>
-            <div class="form-group" style="width: 100px;">
-              <label>图标</label>
-              <input v-model="formData.icon" placeholder="📚" maxlength="2">
-            </div>
+            <UFormField label="场景名称" required class="grow-field">
+              <UInput v-model="formData.name" placeholder="例如：VibeCoding 教程" class="w-full" />
+            </UFormField>
+            <UFormField label="图标" class="icon-field">
+              <UInput v-model="formData.icon" placeholder="📚" :maxlength="2" class="w-full" />
+            </UFormField>
           </div>
-          
-          <div class="form-group">
-            <label>提示词模板 *</label>
-            <textarea 
-              v-model="formData.prompt" 
-              rows="8" 
+
+          <UFormField label="提示词模板" required help="提示词将作为 LLM 的场景指导，优先级高于内置场景">
+            <UTextarea
+              v-model="formData.prompt"
+              :rows="8"
               placeholder="你是一位技术教程作者，专注于 VibeCoding 风格的教学内容创作..."
-            ></textarea>
-            <p class="form-help">提示词将作为 LLM 的场景指导，优先级高于内置场景</p>
-          </div>
-          
-          <div class="form-row">
-            <div class="form-group" style="flex: 1;">
-              <label>快捷键（可选）</label>
-              <input 
-                v-model="formData.hotkey" 
-                placeholder="<ctrl>+<shift>+1"
-                @blur="validateHotkey"
-              >
-              <p class="form-help">格式：&lt;ctrl&gt;+&lt;shift&gt;+1~9，留空则无快捷键</p>
-              <p v-if="hotkeyError" class="form-error">{{ hotkeyError }}</p>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label>应用绑定（可选）</label>
-            <input 
-              v-model="newAppRule" 
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="快捷键（可选）" help="格式：<ctrl>+<shift>+1~9，留空则无快捷键" :error="hotkeyError || undefined">
+            <UInput
+              v-model="formData.hotkey"
+              placeholder="<ctrl>+<shift>+1"
+              class="w-full"
+              @blur="validateHotkey"
+            />
+          </UFormField>
+
+          <UFormField label="应用绑定（可选）" help="当检测到这些应用时自动切换到此场景，输入应用名按回车添加">
+            <UInputTags
+              v-model="formData.app_rules"
               placeholder="code.exe（按回车添加）"
-              @keyup.enter="addAppRule"
-            >
-            <div v-if="formData.app_rules.length > 0" class="app-rules-list">
-              <span 
-                v-for="(app, index) in formData.app_rules" 
-                :key="index"
-                class="app-rule-tag"
-              >
-                {{ app }}
-                <button class="tag-remove" @click="removeAppRule(index)">×</button>
-              </span>
-            </div>
-            <p class="form-help">当检测到这些应用时自动切换到此场景，输入应用名按回车添加</p>
-          </div>
+              class="w-full"
+            />
+          </UFormField>
         </div>
-        <div class="dialog-footer">
-          <button class="btn" @click="closeDialog">取消</button>
-          <button class="btn btn-primary" @click="saveScene">保存</button>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="outline" label="取消" @click="closeDialog" />
+          <UButton color="primary" label="保存" @click="saveScene" />
         </div>
-      </div>
-    </div>
+      </template>
+    </UModal>
 
     <!-- Import Dialog -->
-    <div v-if="showImportDialog" class="dialog-overlay" @click.self="showImportDialog = false">
-      <div class="dialog">
-        <div class="dialog-header">
-          <h3>导入场景</h3>
-          <button class="dialog-close" @click="showImportDialog = false">×</button>
+    <UModal v-model:open="showImportDialog" title="导入场景">
+      <template #body>
+        <div class="dialog-form">
+          <UFormField label="JSON 数据">
+            <UTextarea v-model="importData" :rows="10" placeholder='{"scenes": [{"name": "...", "prompt": "..."}]}' class="w-full" />
+          </UFormField>
+          <UCheckbox v-model="importMerge" label="合并模式（不清空现有场景）" />
         </div>
-        <div class="dialog-body">
-          <div class="form-group">
-            <label>JSON 数据</label>
-            <textarea v-model="importData" rows="10" placeholder='{"scenes": [{"name": "...", "prompt": "..."}]}'></textarea>
-          </div>
-          <div class="form-group">
-            <label class="checkbox-label">
-              <input type="checkbox" v-model="importMerge">
-              <span>合并模式（不清空现有场景）</span>
-            </label>
-          </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="outline" label="取消" @click="showImportDialog = false" />
+          <UButton color="primary" label="导入" @click="importScenes" />
         </div>
-        <div class="dialog-footer">
-          <button class="btn" @click="showImportDialog = false">取消</button>
-          <button class="btn btn-primary" @click="importScenes">导入</button>
-        </div>
-      </div>
-    </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -233,11 +214,15 @@ const formData = ref({
   app_rules: [] as string[],
 })
 
-const newAppRule = ref('')
 const hotkeyError = ref('')
 
 const importData = ref('')
 const importMerge = ref(true)
+
+const sceneDialogOpen = computed({
+  get: () => showAddDialog.value || showEditDialog.value,
+  set: (open: boolean) => { if (!open) closeDialog() },
+})
 
 const customCount = computed(() => scenes.value.filter(s => !s.builtin).length)
 
@@ -314,17 +299,6 @@ const validateHotkey = async () => {
   } catch (error) {
     console.error('Hotkey validation error:', error)
   }
-}
-
-const addAppRule = () => {
-  if (newAppRule.value.trim()) {
-    formData.value.app_rules.push(newAppRule.value.trim())
-    newAppRule.value = ''
-  }
-}
-
-const removeAppRule = (index: number) => {
-  formData.value.app_rules.splice(index, 1)
 }
 
 const saveScene = async () => {
@@ -460,14 +434,9 @@ onMounted(() => {
   color: var(--text-primary);
 }
 
-.card-hint-block {
-  padding: var(--space-md);
-  background: var(--accent-tint);
-  border-left: 4px solid var(--primary-color);
+.card-hint {
   margin: var(--space-lg);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  color: var(--label-secondary);
+  width: auto;
 }
 
 .form-section {
@@ -632,27 +601,22 @@ onMounted(() => {
   line-height: 1.5;
 }
 
-.badge {
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-small);
-  font-size: 11px;
-  font-weight: var(--font-semibold);
+.title-badge {
   margin-left: var(--space-xs);
+  vertical-align: middle;
 }
 
-.badge-success {
-  background: var(--success-color);
-  color: white;
+.app-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
-.badge-warning {
-  background: var(--warning-color);
-  color: white;
-}
-
-.badge-primary {
-  background: var(--accent-tint);
-  color: var(--primary-color);
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
 }
 
 .form-row {
@@ -660,219 +624,14 @@ onMounted(() => {
   gap: var(--space-md);
 }
 
-.form-group {
-  margin-bottom: var(--space-md);
+.grow-field {
+  flex: 1;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: var(--space-sm);
-  font-weight: var(--font-regular);
-  color: var(--text-primary);
-  font-size: var(--font-sm);
+.icon-field {
+  width: 100px;
 }
 
-.form-group input,
-.form-group textarea,
-.form-group select {
-  width: 100%;
-  padding: var(--space-sm) 12px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  font-family: inherit;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  transition: border-color var(--duration-fast) var(--ease-in-out),
-              box-shadow var(--duration-fast) var(--ease-in-out);
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px var(--accent-tint);
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: var(--text-muted);
-}
-
-.form-help {
-  margin-top: var(--space-xs);
-  font-size: var(--font-xs);
-  color: var(--text-secondary);
-  line-height: var(--leading-normal);
-}
-
-.form-error {
-  margin-top: var(--space-xs);
-  font-size: var(--font-xs);
-  color: var(--error-color);
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  cursor: pointer;
-  font-weight: var(--font-regular);
-  font-size: var(--font-sm);
-  color: var(--text-primary);
-  user-select: none;
-  padding: var(--space-sm);
-  border-radius: var(--radius-small);
-  transition: background var(--duration-fast) var(--ease-in-out);
-}
-
-.checkbox-label:hover {
-  background: var(--bg-hover);
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.checkbox-label span {
-  line-height: var(--leading-normal);
-}
-
-.app-rules-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-top: var(--space-sm);
-}
-
-.app-rule-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--primary-color);
-  color: white;
-  border-radius: var(--radius-small);
-  font-size: 13px;
-}
-
-.tag-remove {
-  border: none;
-  background: rgba(255, 255, 255, 0.24);
-  color: white;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-size: 14px;
-}
-
-.tag-remove:hover {
-  background: rgba(255, 255, 255, 0.4);
-}
-
-.dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.32);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn var(--duration-fast) var(--ease-in-out);
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.dialog {
-  background: var(--bg-primary);
-  border-radius: var(--radius-large);
-  width: 500px;
-  max-width: 90vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-base);
-  animation: slideUp var(--duration-normal) var(--ease-in-out);
-}
-
-@keyframes slideUp {
-  from { 
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.dialog-large {
-  width: 700px;
-}
-
-.dialog-header {
-  padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid var(--border-light);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.dialog-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-}
-
-.dialog-close {
-  border: none;
-  background: none;
-  font-size: 24px;
-  cursor: pointer;
-  color: var(--text-secondary);
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-small);
-  transition: background var(--duration-fast) var(--ease-in-out);
-}
-
-.dialog-close:hover {
-  background: var(--bg-secondary);
-}
-
-.dialog-body {
-  padding: var(--space-xl);
-  overflow-y: auto;
-}
-
-.dialog-footer {
-  padding: var(--space-md) var(--space-xl) var(--space-xl);
-  border-top: 1px solid var(--border-light);
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-}
 
 @media (max-width: 900px) {
   .stats-actions-row {

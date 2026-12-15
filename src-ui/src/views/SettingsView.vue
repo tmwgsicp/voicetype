@@ -59,83 +59,55 @@
         <div class="content-grid">
           <!-- Main Config Card -->
           <section class="unified-card">
-            <div class="card-hint-block">ASR 和 LLM 可共用同一个阿里云 DashScope API Key</div>
+            <UAlert class="card-hint" color="primary" variant="subtle" icon="i-lucide-info" description="ASR 和 LLM 可共用同一个阿里云 DashScope API Key" />
 
             <!-- ASR Section -->
             <div class="form-section">
               <h3 class="form-section-title">语音识别 (ASR)</h3>
-              
-              <div class="form-group">
-                <label>ASR 提供商</label>
-                <select v-model="config.asr_provider" @change="onProviderChange">
-                  <option value="sherpa">Sherpa-ONNX（本地离线，推荐）</option>
-                  <option value="aliyun">阿里云 DashScope（云端高精度）</option>
-                  <option value="tencent">腾讯云实时语音识别（免费 5h/月）</option>
-                </select>
-                <p class="form-help">本地 ASR 完全免费且隐私保护，云端 ASR 提供更高准确率</p>
-              </div>
-              
+
+              <UFormField class="form-group" label="ASR 提供商" help="本地 ASR 完全免费且隐私保护，云端 ASR 提供更高准确率">
+                <USelect :model-value="config.asr_provider" :items="asrProviderItems" class="w-full" @update:model-value="setProvider" />
+              </UFormField>
+
               <div class="form-grid" v-if="config.asr_provider !== 'sherpa'">
-                <div class="form-group">
-                  <label>API Key / SecretId</label>
-                  <div class="input-row">
-                    <input :type="showAsrKey ? 'text' : 'password'" v-model="config.asr_api_key" :placeholder="asrKeyPlaceholder">
-                    <button class="btn btn-sm" @click="showAsrKey = !showAsrKey">{{ showAsrKey ? '隐藏' : '显示' }}</button>
-                  </div>
-                  <p class="form-help">{{ asrKeyHelp }}</p>
-                </div>
-                
-                <div class="form-group" v-if="config.asr_provider === 'tencent'">
-                  <label>SecretKey（仅腾讯云）</label>
-                  <div class="input-row">
-                    <input :type="showAsrSecret ? 'text' : 'password'" v-model="config.asr_secret_key" placeholder="腾讯云 SecretKey">
-                    <button class="btn btn-sm" @click="showAsrSecret = !showAsrSecret">{{ showAsrSecret ? '隐藏' : '显示' }}</button>
-                  </div>
-                  <p class="form-help">腾讯云 API SecretKey，在控制台获取</p>
-                </div>
+                <UFormField class="form-group" label="API Key / SecretId" :help="asrKeyHelp">
+                  <UInput v-model="config.asr_api_key" :type="showAsrKey ? 'text' : 'password'" :placeholder="asrKeyPlaceholder" class="w-full" :ui="{ trailing: 'pe-1' }">
+                    <template #trailing>
+                      <UButton color="neutral" variant="link" size="sm" :icon="showAsrKey ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="showAsrKey ? '隐藏' : '显示'" @click="showAsrKey = !showAsrKey" />
+                    </template>
+                  </UInput>
+                </UFormField>
+
+                <UFormField v-if="config.asr_provider === 'tencent'" class="form-group" label="SecretKey（仅腾讯云）" help="腾讯云 API SecretKey，在控制台获取">
+                  <UInput v-model="config.asr_secret_key" :type="showAsrSecret ? 'text' : 'password'" placeholder="腾讯云 SecretKey" class="w-full" :ui="{ trailing: 'pe-1' }">
+                    <template #trailing>
+                      <UButton color="neutral" variant="link" size="sm" :icon="showAsrSecret ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="showAsrSecret ? '隐藏' : '显示'" @click="showAsrSecret = !showAsrSecret" />
+                    </template>
+                  </UInput>
+                </UFormField>
               </div>
-              
-              <div class="form-group" v-if="config.asr_provider !== 'sherpa'">
-                <label>识别模型</label>
-                <select v-model="config.asr_model">
-                  <optgroup label="阿里云 DashScope" v-if="config.asr_provider === 'aliyun'">
-                    <option value="qwen3-asr-flash-realtime">Qwen3-ASR Flash（推荐）</option>
-                  </optgroup>
-                  <optgroup label="腾讯云实时 ASR" v-if="config.asr_provider === 'tencent'">
-                    <option value="16k_zh_en">16k_zh_en - 中英混合（推荐）</option>
-                    <option value="16k_zh">16k_zh - 纯中文</option>
-                    <option value="16k_en">16k_en - 纯英文</option>
-                  </optgroup>
-                </select>
-                <p class="form-help">{{ asrModelHelp }}</p>
-              </div>
-              
-              <div v-if="config.asr_provider === 'sherpa'" class="sherpa-info-box">
-                <div class="info-icon">✓</div>
-                <div class="info-content">
-                  <div class="info-title">本地 ASR 模式</div>
-                  <div class="info-text">使用 Sherpa-ONNX 中英双语模型，完全本地运行，无需任何 API 密钥。模型已内置，开箱即用。</div>
-                </div>
-              </div>
-              
+
+              <UFormField v-if="config.asr_provider !== 'sherpa'" class="form-group" label="识别模型" :help="asrModelHelp">
+                <USelect v-model="config.asr_model" :items="asrModelItems" class="w-full" />
+              </UFormField>
+
+              <UAlert
+                v-if="config.asr_provider === 'sherpa'"
+                class="info-alert"
+                color="neutral"
+                variant="subtle"
+                icon="i-lucide-circle-check"
+                title="本地 ASR 模式"
+                description="使用 Sherpa-ONNX 中英双语模型，完全本地运行，无需任何 API 密钥。模型已内置，开箱即用。"
+              />
+
               <div class="form-grid">
-                <div class="form-group">
-                  <label>VAD 静音阈值 (ms)</label>
-                  <input type="number" v-model.number="config.asr_max_silence_ms" min="300" max="3000" step="100">
-                  <p class="form-help">静音多久判断句子结束（推荐 800-1500ms）</p>
-                </div>
-                <div class="form-group">
-                  <label>VAD 灵敏度阈值 ({{ config.asr_vad_threshold }})</label>
-                  <input 
-                    type="range" 
-                    v-model.number="config.asr_vad_threshold" 
-                    min="0.3" 
-                    max="0.8" 
-                    step="0.05"
-                    class="slider"
-                  >
-                  <p class="form-help">越低越敏感，越高越不容易触发（0.5 默认，0.55 减少杂音，0.65 安静环境）</p>
-                </div>
+                <UFormField class="form-group" label="VAD 静音阈值 (ms)" help="静音多久判断句子结束（推荐 800-1500ms）">
+                  <UInputNumber v-model="config.asr_max_silence_ms" :min="300" :max="3000" :step="100" class="w-full" />
+                </UFormField>
+                <UFormField class="form-group" :label="`VAD 灵敏度阈值 (${config.asr_vad_threshold})`" help="越低越敏感，越高越不容易触发（0.5 默认，0.55 减少杂音，0.65 安静环境）">
+                  <USlider v-model="config.asr_vad_threshold" :min="0.3" :max="0.8" :step="0.05" class="slider" />
+                </UFormField>
               </div>
             </div>
 
@@ -148,66 +120,62 @@
                   <span>启用语音唤醒功能</span>
                   <p class="form-help">基于本地 KWS 模型后台监听唤醒词，检测到后自动开始录音</p>
                 </div>
-                <label class="switch"><input type="checkbox" v-model="config.sherpa_kws_enabled"><span class="track"></span></label>
+                <USwitch v-model="config.sherpa_kws_enabled" />
               </div>
 
-              <div v-if="config.sherpa_kws_enabled" class="kws-info-box">
-                <div class="info-icon">🎙️</div>
-                <div class="info-content">
-                  <div class="info-title">独立运行</div>
-                  <div class="info-text">KWS 与 ASR 完全解耦，无论 ASR 选择本地还是云端，KWS 都基于本地模型运行，保护隐私且无延迟。</div>
-                </div>
-              </div>
+              <UAlert
+                v-if="config.sherpa_kws_enabled"
+                class="info-alert"
+                color="neutral"
+                variant="subtle"
+                icon="i-lucide-mic"
+                title="独立运行"
+                description="KWS 与 ASR 完全解耦，无论 ASR 选择本地还是云端，KWS 都基于本地模型运行，保护隐私且无延迟。"
+              />
 
-              <div v-if="config.sherpa_kws_enabled" class="form-group">
-                <label>唤醒词列表（每行一个）</label>
-                <textarea
-                  v-model="kwsKeywordsText"
-                  @input="updateKeywords"
-                  rows="4"
+              <UFormField v-if="config.sherpa_kws_enabled" class="form-group" label="唤醒词列表（每行一个）" help="要求：2-5个中文字，避免常用词汇。检测延迟 <100ms">
+                <UTextarea
+                  :model-value="kwsKeywordsText"
+                  :rows="4"
+                  autoresize
                   placeholder="小明同学&#10;你好语音&#10;开始听写&#10;语音助手"
-                  style="font-family: inherit; resize: vertical; min-height: 100px;"
-                ></textarea>
-                <p class="form-help">要求：2-5个中文字，避免常用词汇。检测延迟 &lt;100ms</p>
-              </div>
+                  class="w-full"
+                  @update:model-value="onKeywordsInput"
+                />
+              </UFormField>
             </div>
 
             <!-- LLM Section -->
             <div class="form-section">
               <h3 class="form-section-title">大语言模型 (LLM)</h3>
               <div class="form-grid">
-                <div class="form-group">
-                  <label>API Key</label>
-                  <div class="input-row">
-                    <input :type="showLlmKey ? 'text' : 'password'" v-model="config.llm_api_key" placeholder="sk-...">
-                    <button class="btn btn-sm" @click="showLlmKey = !showLlmKey">{{ showLlmKey ? '隐藏' : '显示' }}</button>
-                  </div>
-                  <p class="form-help">用于清理语音文本（去口语化、纠错、加标点）</p>
-                </div>
-                <div class="form-group">
-                  <label>模型名称</label>
-                  <input type="text" v-model="config.llm_model" placeholder="qwen-turbo">
-                  <p class="form-help">推荐 qwen-turbo，任何 OpenAI 兼容模型均可</p>
-                </div>
+                <UFormField class="form-group" label="API Key" help="用于清理语音文本（去口语化、纠错、加标点）">
+                  <UInput v-model="config.llm_api_key" :type="showLlmKey ? 'text' : 'password'" placeholder="sk-..." class="w-full" :ui="{ trailing: 'pe-1' }">
+                    <template #trailing>
+                      <UButton color="neutral" variant="link" size="sm" :icon="showLlmKey ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="showLlmKey ? '隐藏' : '显示'" @click="showLlmKey = !showLlmKey" />
+                    </template>
+                  </UInput>
+                </UFormField>
+                <UFormField class="form-group" label="模型名称" help="推荐 qwen-turbo，任何 OpenAI 兼容模型均可">
+                  <UInput v-model="config.llm_model" placeholder="qwen-turbo" class="w-full" />
+                </UFormField>
               </div>
               <div class="form-grid">
-                <div class="form-group">
-                  <label>API 地址</label>
-                  <input type="text" v-model="config.llm_base_url" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
-                  <p class="form-help">填 OpenAI 兼容接口的 Base URL（阿里云、腾讯云、DeepSeek、OpenAI 等均可）</p>
-                </div>
-                <div class="form-group">
-                  <label>LLM Temperature</label>
-                  <input type="number" v-model.number="config.llm_temperature" min="0" max="1" step="0.1">
-                  <p class="form-help">控制输出随机性（0=确定性，1=创造性）</p>
-                </div>
+                <UFormField class="form-group" label="API 地址" help="填 OpenAI 兼容接口的 Base URL（阿里云、腾讯云、DeepSeek、OpenAI 等均可）">
+                  <UInput v-model="config.llm_base_url" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" class="w-full" />
+                </UFormField>
+                <UFormField class="form-group" label="LLM Temperature" help="控制输出随机性（0=确定性，1=创造性）">
+                  <UInputNumber v-model="config.llm_temperature" :min="0" :max="1" :step="0.1" class="w-full" />
+                </UFormField>
               </div>
             </div>
 
             <div class="form-actions">
-              <button class="btn btn-primary" @click="onSave">保存配置</button>
-              <button class="btn" @click="onTest">测试连接</button>
-              <span v-if="saveStatus" :class="['save-status', statusColor]">{{ saveStatus }}</span>
+              <UButton color="primary" @click="onSave">保存配置</UButton>
+              <UButton color="neutral" variant="outline" @click="onTest">测试连接</UButton>
+              <span v-if="saveStatus" :class="['save-status', statusColor]">
+                <UIcon :name="statusIcon" :class="['size-4', { 'animate-spin': statusColor === 'warning' }]" />{{ saveStatus }}
+              </span>
             </div>
           </section>
         </div>
@@ -245,45 +213,43 @@
             <div class="form-section">
               <h3 class="form-section-title">快捷键设置</h3>
               <div class="form-grid">
-                <div class="form-group">
-                  <label>听写快捷键</label>
-                  <input type="text" v-model="config.hotkey" placeholder="<f9>">
-                  <p class="form-help">按一下开始/结束录音（pynput 格式）</p>
-                </div>
-                <div class="form-group">
-                  <label>文本编辑快捷键</label>
-                  <input type="text" v-model="config.edit_hotkey" placeholder="<f8>">
-                  <p class="form-help">选中文字后按它，弹预设动作菜单（默认 F8）</p>
-                </div>
-                <div class="form-group">
-                  <label>地道回复快捷键</label>
-                  <input type="text" v-model="config.reply_hotkey" placeholder="<f7>">
-                  <p class="form-help">选中对方消息后按它，弹回复助手（默认 F7）</p>
-                </div>
+                <UFormField class="form-group" label="听写快捷键" help="按一下开始/结束录音（pynput 格式）">
+                  <UInput v-model="config.hotkey" placeholder="<f9>" class="w-full" />
+                </UFormField>
+                <UFormField class="form-group" label="文本编辑快捷键" help="选中文字后按它，弹预设动作菜单（默认 F8）">
+                  <UInput v-model="config.edit_hotkey" placeholder="<f8>" class="w-full" />
+                </UFormField>
+                <UFormField class="form-group" label="地道回复快捷键" help="选中对方消息后按它，弹回复助手（默认 F7）">
+                  <UInput v-model="config.reply_hotkey" placeholder="<f7>" class="w-full" />
+                </UFormField>
               </div>
-              <div class="card-hint-block" style="margin: var(--space-md) 0 0;">
-                💡 文本编辑：选中文字按「文本编辑快捷键」，光标旁弹预设动作菜单（翻译 / 润色 / 精简 / 正式 / 要点），点击即可就地改写替换。<br>
-                💬 地道回复：选中对方消息按「地道回复快捷键」，弹回复助手，用中文写你想回什么，AI 结合上下文生成地道英文回复，复制后粘到聊天框。需已配置 LLM。
-              </div>
+              <UAlert class="hotkey-hint" color="primary" variant="subtle">
+                <template #description>
+                  <p class="hint-line"><UIcon name="i-lucide-wand-sparkles" class="hint-icon" /><span>文本编辑：选中文字按「文本编辑快捷键」，光标旁弹预设动作菜单（翻译 / 润色 / 精简 / 正式 / 要点），点击即可就地改写替换。</span></p>
+                  <p class="hint-line"><UIcon name="i-lucide-message-circle-reply" class="hint-icon" /><span>地道回复：选中对方消息按「地道回复快捷键」，弹回复助手，用中文写你想回什么，AI 结合上下文生成地道英文回复，复制后粘到聊天框。需已配置 LLM。</span></p>
+                </template>
+              </UAlert>
             </div>
 
             <div class="form-section">
               <div class="switch-row">
                 <div class="switch-text"><span>启动时自动开始录音</span></div>
-                <label class="switch"><input type="checkbox" v-model="config.auto_start_asr"><span class="track"></span></label>
+                <USwitch v-model="config.auto_start_asr" />
               </div>
               <div class="switch-row">
                 <div class="switch-text">
                   <span>根据当前应用自动切换场景</span>
                   <p class="form-help">关闭后只用手动选择的场景，不随应用自动切换</p>
                 </div>
-                <label class="switch"><input type="checkbox" v-model="config.auto_scene_enabled"><span class="track"></span></label>
+                <USwitch v-model="config.auto_scene_enabled" />
               </div>
             </div>
 
             <div class="form-actions">
-              <button class="btn btn-primary" @click="onSave">保存配置</button>
-              <span v-if="saveStatus" :class="['save-status', statusColor]">{{ saveStatus }}</span>
+              <UButton color="primary" @click="onSave">保存配置</UButton>
+              <span v-if="saveStatus" :class="['save-status', statusColor]">
+                <UIcon :name="statusIcon" :class="['size-4', { 'animate-spin': statusColor === 'warning' }]" />{{ saveStatus }}
+              </span>
             </div>
           </section>
         </div>
@@ -355,12 +321,47 @@ const config = reactive({
 // KWS keywords as textarea text (one per line)
 const kwsKeywordsText = ref('小明同学\n你好语音')
 
+const onKeywordsInput = (value: string) => {
+  kwsKeywordsText.value = value
+  updateKeywords()
+}
+
 const updateKeywords = () => {
   config.sherpa_keywords = kwsKeywordsText.value
     .split('\n')
     .map(k => k.trim())
     .filter(k => k.length > 0)
 }
+
+const asrProviderItems = [
+  { label: 'Sherpa-ONNX（本地离线，推荐）', value: 'sherpa' },
+  { label: '阿里云 DashScope（云端高精度）', value: 'aliyun' },
+  { label: '腾讯云实时语音识别（免费 5h/月）', value: 'tencent' },
+]
+
+const asrModelItems = computed(() => {
+  if (config.asr_provider === 'aliyun') {
+    return [
+      { type: 'label' as const, label: '阿里云 DashScope' },
+      { label: 'Qwen3-ASR Flash（推荐）', value: 'qwen3-asr-flash-realtime' },
+    ]
+  }
+  if (config.asr_provider === 'tencent') {
+    return [
+      { type: 'label' as const, label: '腾讯云实时 ASR' },
+      { label: '16k_zh_en - 中英混合（推荐）', value: '16k_zh_en' },
+      { label: '16k_zh - 纯中文', value: '16k_zh' },
+      { label: '16k_en - 纯英文', value: '16k_en' },
+    ]
+  }
+  return []
+})
+
+const statusIcon = computed(() => {
+  if (statusColor.value === 'success') return 'i-lucide-circle-check'
+  if (statusColor.value === 'error') return 'i-lucide-circle-x'
+  return 'i-lucide-loader-circle'
+})
 
 const asrKeyPlaceholder = computed(() => {
   if (config.asr_provider === 'sherpa') return '本地模型，无需 API Key'
@@ -385,6 +386,11 @@ const asrModelHelp = computed(() => {
   }
   return 'Qwen3-ASR 自带 VAD（静默不计费），实时流式识别，中英混合'
 })
+
+const setProvider = (value: string) => {
+  config.asr_provider = value
+  onProviderChange()
+}
 
 const onProviderChange = () => {
   if (config.asr_provider === 'sherpa') {
@@ -431,20 +437,20 @@ const onTest = async () => {
     
     // Check LLM test result
     if (result.llm && result.llm.status === 'ok') {
-      saveStatus.value = `✓ LLM 连接正常 (${result.llm.model})`
+      saveStatus.value = `LLM 连接正常 (${result.llm.model})`
       statusColor.value = 'success'
       notify.success(result.llm.message || 'LLM 连接测试通过')
     } else if (result.llm) {
-      saveStatus.value = `✗ LLM 连接失败: ${result.llm.message}`
+      saveStatus.value = `LLM 连接失败: ${result.llm.message}`
       statusColor.value = 'error'
       notify.error(result.llm.message || 'LLM 连接测试失败')
     } else {
-      saveStatus.value = '✗ 测试失败'
+      saveStatus.value = '测试失败'
       statusColor.value = 'error'
       notify.error('无法获取测试结果')
     }
   } catch (error: any) {
-    saveStatus.value = '✗ 请求失败'
+    saveStatus.value = '请求失败'
     statusColor.value = 'error'
     notify.error(error.message || '网络请求失败')
   }
@@ -673,15 +679,12 @@ onMounted(async () => {
 
 .card-title { font-size: 18px; font-weight: var(--font-semibold); color: var(--text-primary); }
 
-.card-hint-block {
-  padding: var(--space-md);
-  background: var(--accent-tint);
-  border-left: 4px solid var(--primary-color);
-  margin: var(--space-lg);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  color: var(--label-secondary);
-}
+.card-hint { width: auto; margin: var(--space-lg) var(--space-lg) 0; }
+.info-alert { margin-bottom: var(--space-md); }
+.hotkey-hint { margin-top: var(--space-md); }
+.hint-line { display: flex; gap: var(--space-sm); align-items: flex-start; }
+.hint-line + .hint-line { margin-top: var(--space-xs); }
+.hint-icon { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; color: var(--accent); }
 
 .form-section { padding: var(--space-lg); border-bottom: 1px solid var(--border-light); }
 .form-section:last-child { border-bottom: none; }
@@ -693,97 +696,10 @@ onMounted(async () => {
 .form-group { margin-bottom: var(--space-md); }
 .form-group:last-child { margin-bottom: 0; }
 
-.form-group label { 
-  display: block;
-  margin-bottom: var(--space-xs);
-  font-weight: var(--font-regular);
-  color: var(--text-primary);
-}
-
-.form-group input, .form-group select, .form-group textarea {
-  width: 100%;
-  padding: var(--space-sm);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-}
-
-.form-group input:focus, .form-group select:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px var(--accent-tint);
-}
-
-.input-row { display: flex; gap: var(--space-sm); }
-.input-row input { flex: 1; }
-
 .form-help { 
   margin-top: var(--space-xs);
   font-size: var(--font-xs);
   color: var(--text-secondary);
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-weight: normal;
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: auto;
-}
-
-.sherpa-info-box {
-  display: flex;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  background: var(--bg-fill);
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-base);
-  margin-bottom: var(--space-md);
-}
-
-.kws-info-box {
-  display: flex;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  background: var(--bg-fill);
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-base);
-  margin-bottom: var(--space-md);
-}
-
-.info-icon {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  color: white;
-  border-radius: 50%;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.info-content {
-  flex: 1;
-}
-
-.info-title {
-  font-size: var(--font-sm);
-  font-weight: var(--font-semibold);
-  color: var(--label);
-  margin-bottom: 4px;
-}
-
-.info-text {
-  font-size: var(--font-xs);
-  color: var(--label-secondary);
-  line-height: 1.5;
 }
 
 .form-actions {
@@ -793,8 +709,8 @@ onMounted(async () => {
   align-items: center;
 }
 
-/* .btn / .btn-primary / .btn-sm 走全局 design-system 统一样式 */
-.save-status { font-size: var(--font-xs); margin-left: var(--space-sm); }
+.save-status { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-xs); margin-left: var(--space-sm); }
+.slider { padding: 10px 0; }
 .save-status.success { color: var(--success-color); }
 .save-status.warning { color: var(--warning-color); }
 .save-status.error { color: var(--error-color); }

@@ -40,7 +40,7 @@
     <section class="recent">
       <div class="section-head">
         <span class="section-title">最近听写</span>
-        <button class="link" @click="emit('go', 'history')">查看全部 ›</button>
+        <UButton color="primary" variant="link" size="sm" trailing-icon="i-lucide-chevron-right" class="link" @click="emit('go', 'history')">查看全部</UButton>
       </div>
       <div v-if="recent.length" class="recent-list">
         <div v-for="it in recent" :key="it.id" class="recent-item">
@@ -132,8 +132,7 @@ onUnmounted(() => { if (poll) clearInterval(poll) })
 .recent { background: var(--bg-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
 .section-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--separator); }
 .section-title { font-size: var(--text-headline); font-weight: var(--weight-semibold); }
-.link { border: none; background: none; color: var(--accent); font-size: var(--text-subhead); cursor: pointer; }
-.link:hover { text-decoration: underline; }
+.link { padding-inline: 0; }
 .recent-list { display: flex; flex-direction: column; }
 .recent-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--separator); }
 .recent-item:last-child { border-bottom: none; }

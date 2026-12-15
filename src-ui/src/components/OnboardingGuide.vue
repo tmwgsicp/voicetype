@@ -4,9 +4,16 @@
   首次启动引导 —— 苹果风：克制、排版建层级、线性图标、单一强调色。
 -->
 <template>
-  <transition name="ob-fade">
-    <div class="onboarding" v-if="show">
-      <div class="ob-backdrop"></div>
+  <UModal
+    :open="show"
+    :dismissible="false"
+    :close="false"
+    :content="{ onOpenAutoFocus: (e: Event) => e.preventDefault() }"
+    title="欢迎使用 VoiceType"
+    description="首次启动引导"
+    :ui="{ content: 'sm:max-w-[460px] rounded-[18px]' }"
+  >
+    <template #content>
       <div class="ob-card">
         <!-- Step 1: 欢迎 -->
         <div v-if="step === 1" class="ob-step">
@@ -39,8 +46,8 @@
             不配置也能用（本地识别 + 基础上屏），随时可在「模型与密钥」里补上。
           </div>
           <div class="ob-cta">
-            <button class="ob-btn ghost" @click="openSettings">现在去配置</button>
-            <button class="ob-btn ghost" @click="complete">稍后再说</button>
+            <UButton color="neutral" variant="soft" block class="ob-cta-btn" @click="openSettings">现在去配置</UButton>
+            <UButton color="neutral" variant="soft" block class="ob-cta-btn" @click="complete">稍后再说</UButton>
           </div>
         </div>
 
@@ -50,15 +57,15 @@
             <span v-for="i in 3" :key="i" class="dot" :class="{ on: i === step }"></span>
           </div>
           <div class="ob-actions">
-            <button v-if="step > 1" class="ob-btn text" @click="step--">上一步</button>
-            <button v-if="step === 1" class="ob-btn text" @click="skip">跳过</button>
-            <button v-if="step < 3" class="ob-btn primary" @click="step++">继续</button>
-            <button v-else class="ob-btn primary" @click="complete">开始使用</button>
+            <UButton v-if="step > 1" color="neutral" variant="ghost" @click="step--">上一步</UButton>
+            <UButton v-if="step === 1" color="neutral" variant="ghost" @click="skip">跳过</UButton>
+            <UButton v-if="step < 3" color="primary" @click="step++">继续</UButton>
+            <UButton v-else color="primary" @click="complete">开始使用</UButton>
           </div>
         </div>
       </div>
-    </div>
-  </transition>
+    </template>
+  </UModal>
 </template>
 
 <script setup lang="ts">
@@ -80,13 +87,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.onboarding { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
-.ob-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(3px); }
-
 .ob-card {
-  position: relative; width: 460px; max-width: calc(100vw - 40px);
-  background: var(--bg-card); border-radius: 18px;
-  box-shadow: var(--shadow-pop); padding: var(--space-2xl) var(--space-2xl) var(--space-lg);
+  padding: var(--space-2xl) var(--space-2xl) var(--space-lg);
   display: flex; flex-direction: column;
 }
 .ob-step { min-height: 300px; }
@@ -127,14 +129,5 @@ kbd { font-family: var(--font-system); background: var(--bg-fill); border-radius
 .dot.on { background: var(--accent); width: 18px; border-radius: 3px; }
 .ob-actions { display: flex; gap: var(--space-sm); }
 
-.ob-btn { font-family: var(--font-system); font-size: var(--text-body); border-radius: var(--radius-control); padding: 7px 16px; cursor: pointer; border: 1px solid transparent; transition: all var(--duration-fast) var(--ease-in-out); }
-.ob-btn.primary { background: var(--accent); color: #fff; }
-.ob-btn.primary:hover { background: var(--accent-hover); }
-.ob-btn.text { background: none; color: var(--label-secondary); }
-.ob-btn.text:hover { color: var(--label); }
-.ob-btn.ghost { flex: 1; background: var(--bg-fill); color: var(--label); }
-.ob-btn.ghost:hover { background: var(--bg-fill-hover); }
-
-.ob-fade-enter-active, .ob-fade-leave-active { transition: opacity 0.25s ease; }
-.ob-fade-enter-from, .ob-fade-leave-to { opacity: 0; }
+.ob-cta-btn { flex: 1; }
 </style>

@@ -5,21 +5,21 @@
 <template>
   <div class="content-grid">
     <div class="history-header">
-      <input
+      <UInput
         v-model="query"
         class="search"
-        type="text"
+        icon="i-lucide-search"
         placeholder="搜索历史听写…"
         @input="onSearch"
       />
-      <button class="btn btn-danger" @click="onClear" :disabled="!items.length">清空历史</button>
+      <UButton color="error" variant="outline" :disabled="!items.length" @click="onClear">清空历史</UButton>
     </div>
 
     <div v-if="loading" class="hint">加载中…</div>
     <div v-else-if="!items.length" class="hint">
       <template v-if="query">
         没有匹配「{{ query }}」的记录
-        <button class="btn btn-sm" style="margin-left: 8px;" @click="query = ''; load()">清除搜索</button>
+        <UButton color="neutral" variant="outline" size="sm" class="ml-2" @click="query = ''; load()">清除搜索</UButton>
       </template>
       <template v-else>还没有听写历史，按 F9 说几句就会出现在这里</template>
     </div>
@@ -30,13 +30,20 @@
           <div class="item-text">{{ it.text }}</div>
           <div class="item-meta">
             <span>{{ it.time }}</span>
-            <span v-if="it.scene" class="scene-badge">{{ sceneName(it.scene) }}</span>
+            <UBadge v-if="it.scene" color="primary" variant="soft" size="sm">{{ sceneName(it.scene) }}</UBadge>
             <span class="chars">{{ it.chars }} 字</span>
           </div>
         </div>
         <div class="item-actions">
-          <button class="btn btn-sm" title="复制" @click="copy(it)">{{ copiedId === it.id ? '✓' : '复制' }}</button>
-          <button class="btn btn-sm btn-danger" title="删除" @click="remove(it)">删除</button>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            title="复制"
+            :icon="copiedId === it.id ? 'i-lucide-check' : 'i-lucide-copy'"
+            @click="copy(it)"
+          >{{ copiedId === it.id ? '已复制' : '复制' }}</UButton>
+          <UButton color="error" variant="outline" size="sm" title="删除" @click="remove(it)">删除</UButton>
         </div>
       </div>
     </div>
@@ -121,11 +128,7 @@ onMounted(load)
 .content-grid { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-md); }
 
 .history-header { display: flex; gap: var(--space-md); align-items: center; }
-.search {
-  flex: 1; padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border-base); border-radius: var(--radius-base); font-size: var(--font-sm);
-}
-.search:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--accent-tint); }
+.search { flex: 1; }
 .hint { text-align: center; color: var(--text-muted); padding: var(--space-xl); font-size: var(--font-sm); }
 
 .history-list { display: flex; flex-direction: column; gap: var(--space-sm); }
@@ -137,7 +140,6 @@ onMounted(load)
 .item-main { flex: 1; min-width: 0; }
 .item-text { font-size: var(--font-sm); color: var(--text-primary); line-height: 1.5; word-break: break-word; }
 .item-meta { display: flex; gap: var(--space-md); align-items: center; margin-top: 6px; font-size: var(--font-xs); color: var(--text-muted); }
-.scene-badge { padding: 1px 8px; background: var(--accent-tint); color: var(--primary-color); border-radius: 10px; }
 .chars { color: var(--text-secondary); }
 
 .item-actions { display: flex; gap: var(--space-xs); flex-shrink: 0; }

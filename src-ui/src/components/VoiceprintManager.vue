@@ -17,31 +17,37 @@
           </div>
         </div>
 
-        <div v-if="enabled && voiceprints.length === 0" class="card-hint-block" style="background: rgba(255, 149, 0, 0.12); border-left-color: var(--orange); color: #a05000;">
-          ⚠ 声纹识别已启用，但未注册声纹。请先注册您的声纹，系统才能识别您的声音。
-        </div>
+        <UAlert
+          v-if="enabled && voiceprints.length === 0"
+          class="card-hint"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-triangle-alert"
+          description="声纹识别已启用，但未注册声纹。请先注册您的声纹，系统才能识别您的声音。"
+        />
 
-        <div v-else-if="enabled && voiceprints.length > 0" class="card-hint-block" style="background: var(--bg-fill); border-left-color: var(--success-color); color: #389e0d;">
-          ✓ 声纹识别运行中 · 已注册 {{ voiceprints.length }} 个声纹 · 按 F9 录音 → 自动验证声纹 → 通过后识别文字
-        </div>
+        <UAlert
+          v-else-if="enabled && voiceprints.length > 0"
+          class="card-hint"
+          color="success"
+          variant="subtle"
+          icon="i-lucide-circle-check"
+          :description="`声纹识别运行中 · 已注册 ${voiceprints.length} 个声纹 · 按 F9 录音 → 自动验证声纹 → 通过后识别文字`"
+        />
 
         <!-- Form Section: Voiceprints List or Empty State -->
         <div class="form-section" style="border-bottom: none;">
           <div v-if="voiceprints.length === 0" class="empty-state">
-            <div class="empty-icon">🎙</div>
+            <UIcon name="i-lucide-mic" class="empty-icon" />
             <div class="empty-title">还没有声纹</div>
             <div class="empty-text">注册您的声纹后，系统将只识别您的声音</div>
-            <button class="btn btn-primary" @click="showEnrollDialog = true">
-              注册声纹
-            </button>
+            <UButton color="primary" @click="showEnrollDialog = true">注册声纹</UButton>
           </div>
 
           <div v-else>
             <div class="section-header">
               <h3 class="form-section-title">已注册声纹 ({{ voiceprints.length }})</h3>
-              <button class="btn btn-sm btn-primary" @click="showEnrollDialog = true">
-                + 注册新声纹
-              </button>
+              <UButton color="primary" size="sm" icon="i-lucide-plus" @click="showEnrollDialog = true">注册新声纹</UButton>
             </div>
 
             <div class="voiceprints-list">
@@ -52,22 +58,26 @@
               >
                 <div class="vp-header">
                   <div class="vp-info">
-                    <span class="vp-icon">🎙</span>
+                    <UIcon name="i-lucide-mic" class="vp-icon" />
                     <div class="vp-details">
                       <div class="vp-name">{{ vp.speaker_id }}</div>
                       <div class="vp-meta">
                         {{ vp.provider }} · {{ vp.embedding_size }} 维向量
-                        <span v-if="vp.enrollment_rounds" class="rounds-badge">
+                        <UBadge v-if="vp.enrollment_rounds" color="primary" variant="soft" size="sm" class="ml-2">
                           已录 {{ vp.enrollment_rounds }} 轮
-                        </span>
+                        </UBadge>
                       </div>
                     </div>
                   </div>
-                  <button
-                    class="btn-icon btn-danger"
+                  <UButton
+                    color="error"
+                    variant="ghost"
+                    icon="i-lucide-trash-2"
+                    square
                     title="删除"
+                    aria-label="删除"
                     @click="deleteVoiceprint(vp.speaker_id)"
-                  >✕</button>
+                  />
                 </div>
 
                 <div class="vp-body">
@@ -169,16 +179,16 @@
 
       <template #footer>
         <div v-if="enrollStep === 0" class="dialog-btn-row">
-          <button class="btn" @click="showEnrollDialog = false">取消</button>
-          <button class="btn btn-primary" @click="startRecording" :disabled="!enrollData.speaker_id.trim()">
+          <UButton color="neutral" variant="outline" @click="showEnrollDialog = false">取消</UButton>
+          <UButton color="primary" :disabled="!enrollData.speaker_id.trim()" @click="startRecording">
             {{ enrollRound === 1 ? '开始录音' : `继续第${enrollRound}轮` }}
-          </button>
+          </UButton>
         </div>
         <div v-if="enrollStep === 1" class="dialog-btn-row">
-          <button class="btn btn-red" @click="stopRecording">停止录音</button>
+          <UButton color="error" @click="stopRecording">停止录音</UButton>
         </div>
         <div v-if="enrollStep === 3" class="dialog-btn-row">
-          <button class="btn btn-primary" @click="resetEnrollDialog">完成</button>
+          <UButton color="primary" @click="resetEnrollDialog">完成</UButton>
         </div>
       </template>
     </UModal>
@@ -446,7 +456,7 @@ watch(threshold, async (newValue) => {
 </script>
 
 <style scoped>
-.dialog-btn-row { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+.dialog-btn-row { display: flex; justify-content: flex-end; gap: var(--space-sm); width: 100%; }
 
 .voiceprint-manager {
   padding: 0;
@@ -497,14 +507,9 @@ watch(threshold, async (newValue) => {
   margin-left: var(--space-lg);
 }
 
-.card-hint-block {
-  padding: var(--space-md);
-  background: var(--accent-tint);
-  border-left: 4px solid var(--primary-color);
+.card-hint {
   margin: var(--space-lg);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  color: var(--label-secondary);
+  width: auto;
 }
 
 .form-section {
@@ -540,7 +545,12 @@ watch(threshold, async (newValue) => {
 }
 
 .empty-icon {
-  font-size: 64px;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 48px;
+  height: 48px;
+  color: var(--text-muted);
   margin-bottom: var(--space-md);
 }
 
@@ -589,7 +599,10 @@ watch(threshold, async (newValue) => {
 }
 
 .vp-icon {
-  font-size: 24px;
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+  flex-shrink: 0;
 }
 
 .vp-name {
@@ -603,16 +616,6 @@ watch(threshold, async (newValue) => {
   color: var(--text-secondary);
 }
 
-.rounds-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  background: var(--primary-color);
-  color: white;
-  border-radius: var(--radius-small);
-  font-size: 11px;
-  font-weight: 600;
-  margin-left: var(--space-sm);
-}
 
 .vp-body {
   padding-top: var(--space-md);
@@ -681,6 +684,7 @@ watch(threshold, async (newValue) => {
 .guide-list {
   margin: 0;
   padding-left: var(--space-lg);
+  list-style: disc;
   font-size: var(--font-sm);
   color: var(--text-secondary);
   line-height: 2;

@@ -172,14 +172,17 @@ body {
 .switch input:checked + .track { background: var(--green); }
 .switch input:checked + .track::before { transform: translateX(16px); }
 
-/* 输入框 / 下拉：柔和内陷、圆角 */
-input[type="text"], input[type="password"], input[type="number"], select, textarea {
-  font-family: inherit; font-size: var(--text-body); color: var(--label);
-  background: var(--bg-card); border: 1px solid var(--separator-opaque);
-  border-radius: var(--radius-control); padding: 8px 11px; transition: all var(--duration-fast) var(--ease-in-out);
-}
-input:focus, select:focus, textarea:focus {
-  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint);
+/* 输入框 / 下拉：柔和内陷、圆角。放在 base 层，Nuxt UI 组件的样式优先，不会叠出第二层边框
+   Kept in the base layer so Nuxt UI's own input styles win over these. */
+@layer base {
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    font-family: inherit; font-size: var(--text-body); color: var(--label);
+    background: var(--bg-card); border: 1px solid var(--separator-opaque);
+    border-radius: var(--radius-control); padding: 8px 11px; transition: all var(--duration-fast) var(--ease-in-out);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint);
+  }
 }
 
 /* 自定义滚动条（macOS 细滚动条观感） */

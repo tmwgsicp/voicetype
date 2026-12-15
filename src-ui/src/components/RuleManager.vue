@@ -9,28 +9,30 @@
         <div class="card-header">
           <span class="card-title">术语规则管理</span>
         </div>
-        
-        <div class="card-hint-block">
-          自动纠正语音识别中的专业术语、产品名、人名等常见错误
-        </div>
+
+        <UAlert
+          class="card-hint"
+          color="primary"
+          variant="subtle"
+          icon="i-lucide-info"
+          description="自动纠正语音识别中的专业术语、产品名、人名等常见错误"
+        />
 
         <!-- Form Section: Stats & Actions -->
         <div class="form-section">
           <div class="stats-actions-row">
             <div class="stats-group">
-              <span class="stat-badge">
-                <span class="stat-label">总规则</span>
-                <span class="stat-value">{{ rules.length }}</span>
-              </span>
-              <span class="stat-badge">
-                <span class="stat-label">已启用</span>
-                <span class="stat-value">{{ enabledCount }}</span>
-              </span>
+              <UBadge color="neutral" variant="soft" size="lg">
+                总规则 <span class="stat-value">{{ rules.length }}</span>
+              </UBadge>
+              <UBadge color="neutral" variant="soft" size="lg">
+                已启用 <span class="stat-value">{{ enabledCount }}</span>
+              </UBadge>
             </div>
             <div class="actions-group">
-              <button class="btn btn-sm" @click="showImportDialog = true">导入</button>
-              <button class="btn btn-sm" @click="exportRules">导出</button>
-              <button class="btn btn-primary" @click="showAddDialog = true">+ 新建规则</button>
+              <UButton color="neutral" variant="outline" icon="i-lucide-upload" @click="showImportDialog = true">导入</UButton>
+              <UButton color="neutral" variant="outline" icon="i-lucide-download" @click="exportRules">导出</UButton>
+              <UButton color="primary" icon="i-lucide-plus" @click="showAddDialog = true">新建规则</UButton>
             </div>
           </div>
         </div>
@@ -39,20 +41,22 @@
         <div class="form-section">
           <h3 class="form-section-title">分类筛选</h3>
           <div class="category-filter">
-            <button 
-              :class="['filter-btn', { active: selectedCategory === null }]"
+            <UButton
+              :color="selectedCategory === null ? 'primary' : 'neutral'"
+              :variant="selectedCategory === null ? 'solid' : 'outline'"
               @click="selectedCategory = null"
             >
               全部 ({{ rules.length }})
-            </button>
-            <button 
-              v-for="cat in categories" 
+            </UButton>
+            <UButton
+              v-for="cat in categories"
               :key="cat"
-              :class="['filter-btn', { active: selectedCategory === cat }]"
+              :color="selectedCategory === cat ? 'primary' : 'neutral'"
+              :variant="selectedCategory === cat ? 'solid' : 'outline'"
               @click="selectedCategory = cat"
             >
               {{ categoryDisplayName(cat) }} ({{ categoryCount(cat) }})
-            </button>
+            </UButton>
           </div>
         </div>
 
@@ -63,41 +67,44 @@
             <div v-if="filteredRules.length === 0" class="empty-state">
               <p>暂无规则，点击"新建规则"添加第一条</p>
             </div>
-            
-            <div 
-              v-for="rule in filteredRules" 
+
+            <div
+              v-for="rule in filteredRules"
               :key="rule.id"
               :class="['rule-item', { disabled: !rule.enabled }]"
             >
               <div class="rule-content">
                 <div class="rule-main">
                   <span class="rule-wrong">{{ rule.wrong }}</span>
-                  <span class="rule-arrow">→</span>
+                  <UIcon name="i-lucide-arrow-right" class="rule-arrow" />
                   <span class="rule-correct">{{ rule.correct }}</span>
                 </div>
                 <div class="rule-meta">
-                  <span class="rule-category">{{ categoryDisplayName(rule.category) }}</span>
-                  <span v-if="rule.case_sensitive" class="rule-flag">区分大小写</span>
-                  <span v-if="rule.whole_word" class="rule-flag">全词匹配</span>
+                  <UBadge color="neutral" variant="soft">{{ categoryDisplayName(rule.category) }}</UBadge>
+                  <UBadge v-if="rule.case_sensitive" color="warning" variant="soft">区分大小写</UBadge>
+                  <UBadge v-if="rule.whole_word" color="warning" variant="soft">全词匹配</UBadge>
                 </div>
               </div>
               <div class="rule-actions-cell">
-                <label class="toggle-switch">
-                  <input type="checkbox" :checked="rule.enabled" @change="toggleRule(rule)">
-                  <span class="toggle-slider"></span>
-                </label>
-                <button class="btn-icon" @click="editRule(rule)" title="编辑">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                  </svg>
-                </button>
-                <button class="btn-icon btn-danger" @click="deleteRule(rule)" title="删除">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                </button>
+                <USwitch :model-value="rule.enabled" @update:model-value="toggleRule(rule)" />
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-square-pen"
+                  square
+                  title="编辑"
+                  aria-label="编辑"
+                  @click="editRule(rule)"
+                />
+                <UButton
+                  color="error"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  square
+                  title="删除"
+                  aria-label="删除"
+                  @click="deleteRule(rule)"
+                />
               </div>
             </div>
           </div>
@@ -106,76 +113,57 @@
     </div>
 
     <!-- Add/Edit Dialog -->
-    <div v-if="showAddDialog || showEditDialog" class="dialog-overlay" @click.self="closeDialog">
-      <div class="dialog">
-        <div class="dialog-header">
-          <h3>{{ showEditDialog ? '编辑规则' : '新建规则' }}</h3>
-          <button class="dialog-close" @click="closeDialog">×</button>
+    <UModal
+      :open="showAddDialog || showEditDialog"
+      :title="showEditDialog ? '编辑规则' : '新建规则'"
+      @update:open="(v: boolean) => { if (!v) closeDialog() }"
+    >
+      <template #body>
+        <div class="dialog-form">
+          <UFormField label="错误发音" required>
+            <UInput v-model="formData.wrong" placeholder="例如：克劳德库德" class="w-full" />
+          </UFormField>
+          <UFormField label="正确写法" required>
+            <UInput v-model="formData.correct" placeholder="例如：Claude Code" class="w-full" />
+          </UFormField>
+          <UFormField label="分类">
+            <USelect v-model="formData.category" :items="categoryOptions" class="w-full" />
+          </UFormField>
+          <UCheckbox v-model="formData.case_sensitive" label="区分大小写" />
+          <UCheckbox v-model="formData.whole_word" label="全词匹配（仅匹配独立单词）" />
         </div>
-        <div class="dialog-body">
-          <div class="form-group">
-            <label>错误发音 *</label>
-            <input v-model="formData.wrong" placeholder="例如：克劳德库德">
-          </div>
-          <div class="form-group">
-            <label>正确写法 *</label>
-            <input v-model="formData.correct" placeholder="例如：Claude Code">
-          </div>
-          <div class="form-group">
-            <label>分类</label>
-            <select v-model="formData.category">
-              <option value="general">通用</option>
-              <option value="tech">技术术语</option>
-              <option value="product">产品名</option>
-              <option value="person">人名</option>
-              <option value="custom">自定义</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="checkbox-label">
-              <input type="checkbox" v-model="formData.case_sensitive">
-              <span>区分大小写</span>
-            </label>
-          </div>
-          <div class="form-group">
-            <label class="checkbox-label">
-              <input type="checkbox" v-model="formData.whole_word">
-              <span>全词匹配（仅匹配独立单词）</span>
-            </label>
-          </div>
+      </template>
+      <template #footer>
+        <div class="dialog-btn-row">
+          <UButton color="neutral" variant="outline" @click="closeDialog">取消</UButton>
+          <UButton color="primary" @click="saveRule">保存</UButton>
         </div>
-        <div class="dialog-footer">
-          <button class="btn" @click="closeDialog">取消</button>
-          <button class="btn btn-primary" @click="saveRule">保存</button>
-        </div>
-      </div>
-    </div>
+      </template>
+    </UModal>
 
     <!-- Import Dialog -->
-    <div v-if="showImportDialog" class="dialog-overlay" @click.self="showImportDialog = false">
-      <div class="dialog">
-        <div class="dialog-header">
-          <h3>导入规则</h3>
-          <button class="dialog-close" @click="showImportDialog = false">×</button>
+    <UModal v-model:open="showImportDialog" title="导入规则">
+      <template #body>
+        <div class="dialog-form">
+          <UFormField label="JSON 数据">
+            <UTextarea
+              v-model="importData"
+              :rows="10"
+              placeholder='{"rules": [{"wrong": "...", "correct": "..."}]}'
+              class="w-full"
+              :ui="{ base: 'font-mono' }"
+            />
+          </UFormField>
+          <UCheckbox v-model="importMerge" label="合并模式（不清空现有规则）" />
         </div>
-        <div class="dialog-body">
-          <div class="form-group">
-            <label>JSON 数据</label>
-            <textarea v-model="importData" rows="10" placeholder='{"rules": [{"wrong": "...", "correct": "..."}]}'></textarea>
-          </div>
-          <div class="form-group">
-            <label class="checkbox-label">
-              <input type="checkbox" v-model="importMerge">
-              <span>合并模式（不清空现有规则）</span>
-            </label>
-          </div>
+      </template>
+      <template #footer>
+        <div class="dialog-btn-row">
+          <UButton color="neutral" variant="outline" @click="showImportDialog = false">取消</UButton>
+          <UButton color="primary" @click="importRules">导入</UButton>
         </div>
-        <div class="dialog-footer">
-          <button class="btn" @click="showImportDialog = false">取消</button>
-          <button class="btn btn-primary" @click="importRules">导入</button>
-        </div>
-      </div>
-    </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -211,6 +199,14 @@ const formData = ref({
   case_sensitive: false,
   whole_word: false,
 })
+
+const categoryOptions = [
+  { label: '通用', value: 'general' },
+  { label: '技术术语', value: 'tech' },
+  { label: '产品名', value: 'product' },
+  { label: '人名', value: 'person' },
+  { label: '自定义', value: 'custom' },
+]
 
 const importData = ref('')
 const importMerge = ref(true)
@@ -393,14 +389,9 @@ onMounted(() => {
   color: var(--text-primary);
 }
 
-.card-hint-block {
-  padding: var(--space-md);
-  background: var(--accent-tint);
-  border-left: 4px solid var(--primary-color);
+.card-hint {
   margin: var(--space-lg);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  color: var(--label-secondary);
+  width: auto;
 }
 
 .form-section {
@@ -431,21 +422,8 @@ onMounted(() => {
   gap: var(--space-md);
 }
 
-.stat-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-md);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-small);
-}
-
-.stat-label {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-}
-
 .stat-value {
+  margin-left: var(--space-xs);
   font-size: var(--font-base);
   font-weight: var(--font-bold);
   color: var(--primary-color);
@@ -461,30 +439,6 @@ onMounted(() => {
   gap: var(--space-sm);
   flex-wrap: wrap;
 }
-
-.filter-btn {
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-small);
-  background: var(--bg-card);
-  cursor: pointer;
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  transition: all 0.2s;
-}
-
-.filter-btn:hover {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-
-.filter-btn.active {
-  background: var(--primary-color);
-  color: white;
-  border-color: var(--primary-color);
-}
-
-.rules-list {}
 
 .empty-state {
   padding: var(--space-xl);
@@ -532,7 +486,7 @@ onMounted(() => {
 
 .rule-arrow {
   color: var(--text-secondary);
-  font-size: var(--font-lg);
+  flex-shrink: 0;
 }
 
 .rule-correct {
@@ -543,23 +497,6 @@ onMounted(() => {
 .rule-meta {
   display: flex;
   gap: var(--space-sm);
-  font-size: var(--font-xs);
-}
-
-.rule-category {
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--bg-secondary);
-  border-radius: var(--radius-small);
-  color: var(--text-secondary);
-  font-weight: var(--font-semibold);
-}
-
-.rule-flag {
-  padding: var(--space-xs) var(--space-sm);
-  background: rgba(255, 149, 0, 0.12);
-  color: var(--warning-color);
-  border-radius: var(--radius-small);
-  font-weight: var(--font-semibold);
 }
 
 .rule-actions-cell {
@@ -575,230 +512,16 @@ onMounted(() => {
   }
 }
 
-.toggle-switch {
-  position: relative;
-  display: inline-block;
-  width: 44px;
-  height: 24px;
-}
-
-.toggle-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.toggle-slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--bg-fill-hover);
-  transition: 0.3s;
-  border-radius: 24px;
-}
-
-.toggle-slider:before {
-  position: absolute;
-  content: "";
-  height: 18px;
-  width: 18px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.3s;
-  border-radius: 50%;
-}
-
-input:checked + .toggle-slider {
-  background: var(--accent);
-}
-
-input:checked + .toggle-slider:before {
-  transform: translateX(20px);
-}
-
-.form-row {
+.dialog-form {
   display: flex;
+  flex-direction: column;
   gap: var(--space-md);
 }
 
-.form-group {
-  margin-bottom: var(--space-md);
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: var(--space-sm);
-  font-weight: var(--font-regular);
-  color: var(--text-primary);
-  font-size: var(--font-sm);
-}
-
-.form-group input,
-.form-group textarea,
-.form-group select {
-  width: 100%;
-  padding: var(--space-sm) 12px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-small);
-  font-size: var(--font-sm);
-  font-family: inherit;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  transition: border-color var(--duration-fast) var(--ease-in-out),
-              box-shadow var(--duration-fast) var(--ease-in-out);
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px var(--accent-tint);
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: var(--text-muted);
-}
-
-.form-help {
-  margin-top: var(--space-xs);
-  font-size: var(--font-xs);
-  color: var(--text-secondary);
-  line-height: var(--leading-normal);
-}
-
-.form-error {
-  margin-top: var(--space-xs);
-  font-size: var(--font-xs);
-  color: var(--error-color);
-}
-
-.dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.32);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn var(--duration-fast) var(--ease-in-out);
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.dialog {
-  background: var(--bg-primary);
-  border-radius: var(--radius-large);
-  width: 500px;
-  max-width: 90vw;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-base);
-  animation: slideUp var(--duration-normal) var(--ease-in-out);
-}
-
-@keyframes slideUp {
-  from { 
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.dialog-wide {
-  width: 700px;
-}
-
-.dialog-header {
-  padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid var(--border-light);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.dialog-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-}
-
-.dialog-close {
-  border: none;
-  background: none;
-  font-size: 24px;
-  cursor: pointer;
-  color: var(--text-secondary);
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-small);
-  transition: background var(--duration-fast) var(--ease-in-out);
-}
-
-.dialog-close:hover {
-  background: var(--bg-secondary);
-}
-
-.dialog-body {
-  padding: var(--space-xl);
-  overflow-y: auto;
-}
-
-.dialog-footer {
-  padding: var(--space-md) var(--space-xl) var(--space-xl);
-  border-top: 1px solid var(--border-light);
+.dialog-btn-row {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-sm);
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  cursor: pointer;
-  font-weight: var(--font-regular);
-  font-size: var(--font-sm);
-  color: var(--text-primary);
-  user-select: none;
-  padding: var(--space-sm);
-  border-radius: var(--radius-small);
-  transition: background var(--duration-fast) var(--ease-in-out);
-}
-
-.checkbox-label:hover {
-  background: var(--bg-hover);
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.checkbox-label span {
-  line-height: var(--leading-normal);
+  width: 100%;
 }
 </style>

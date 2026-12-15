@@ -15,7 +15,14 @@ export default defineConfig({
     ui({
       router: false,
       colorMode: false,
-      ui: { colors: { primary: 'blue', neutral: 'neutral' } },
+      ui: {
+        colors: { primary: 'blue', neutral: 'neutral' },
+        // 全局圆角较大，复选框会变成圆形；单独收小 / keep checkboxes square despite the larger global radius
+        checkbox: { slots: { base: 'rounded-[4px]' } },
+      },
+      // 把页面里用到的图标全部打进包，客户端离线也能显示，不去网上取
+      // Bundle every icon the pages use so the app never fetches icons online.
+      icon: { clientBundle: { scan: true } },
       autoImport: { dts: 'src/auto-imports.d.ts' },
       components: { dts: 'src/components.d.ts' },
     }),
