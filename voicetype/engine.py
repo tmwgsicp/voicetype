@@ -57,7 +57,8 @@ from .config import get_config_dir
 logger = logging.getLogger(__name__)
 
 # 声纹前验证（本地 ASR）：只用人声片段比对 / local-ASR voiceprint check uses voiced audio only
-VOICEPRINT_SPEECH_RMS = 0.01          # 高于此音量算人声 / RMS above this counts as speech
+VOICEPRINT_MIN_RMS = 0.002            # 人声音量下限 / absolute floor for speech RMS
+VOICEPRINT_NOISE_RATIO = 3.0          # 高于底噪这么多倍算人声 / speech must exceed noise floor by this ratio
 VOICEPRINT_SPEECH_SECONDS = 1.5       # 攒够这么多人声就比对 / verify once this much speech is collected
 VOICEPRINT_MIN_SPEECH_SECONDS = 0.6   # 短句：至少这么多人声 / short phrase: at least this much speech
 VOICEPRINT_PAUSE_SECONDS = 1.2        # 短句说完后的停顿 / pause that ends a short phrase
@@ -155,6 +156,7 @@ class VoiceTypingEngine:
         self._voiceprint_check_buffer: list[bytes] = []  # 声纹验证音频缓冲（VAD触发式）
         self._voiceprint_voiced: list[bytes] = []  # 只含人声的片段，用于比对 / voiced frames only, used for matching
         self._voiceprint_trailing_silence = 0  # 最近一段人声之后的静音字节数 / silence bytes since last voiced frame
+        self._voiceprint_energies: list[float] = []  # 本次录音各帧音量，用来估底噪 / frame RMS this recording, for the noise floor
         self._is_speaking = False  # 当前是否在说话（VAD状态）
         self._current_speech_verified = False  # 当前这段话是否已验证通过
         self._voiceprint_check_done = False  # 声纹是否已检查过（无论通过或拒绝）
@@ -607,6 +609,7 @@ class VoiceTypingEngine:
             self._voiceprint_check_buffer.clear()  # 清空声纹检查缓冲
             self._voiceprint_voiced.clear()
             self._voiceprint_trailing_silence = 0
+            self._voiceprint_energies.clear()
             self._current_speech_verified = False  # 重置声纹验证状态
             self._voiceprint_check_done = False  # 重置检查完成标志
             self._voiceprint_checking_in_progress = False  # 重置验证进行中标志
@@ -810,6 +813,7 @@ class VoiceTypingEngine:
         self._voiceprint_check_buffer.clear()
         self._voiceprint_voiced.clear()
         self._voiceprint_trailing_silence = 0
+        self._voiceprint_energies.clear()
         self._is_speaking = False
         self._current_speech_verified = False
         self._speech_frame_count = 0
@@ -909,7 +913,13 @@ class VoiceTypingEngine:
             # silence, which drags the score down and rejects the real speaker.
             bps = 16000 * 2
             if not self._voiceprint_check_done:
-                if self._calculate_audio_energy(pcm_data) >= VOICEPRINT_SPEECH_RMS:
+                # 麦克风灵敏度差别很大，按本次录音的底噪定线，不用固定值。
+                # Mic gain varies a lot, so the line follows this recording's noise floor.
+                energy = self._calculate_audio_energy(pcm_data)
+                self._voiceprint_energies.append(energy)
+                quiet = sorted(self._voiceprint_energies)
+                noise_floor = quiet[len(quiet) // 5]
+                if energy >= max(VOICEPRINT_MIN_RMS, noise_floor * VOICEPRINT_NOISE_RATIO):
                     self._voiceprint_voiced.append(pcm_data)
                     self._voiceprint_trailing_silence = 0
                 else:
@@ -922,7 +932,9 @@ class VoiceTypingEngine:
             # 一直没人说话：静默结束，不算拒绝 / nobody spoke: end quietly, not a rejection
             if (not self._voiceprint_check_done and voiced_bytes < bps * VOICEPRINT_MIN_SPEECH_SECONDS
                     and total_check_bytes >= bps * VOICEPRINT_NO_SPEECH_TIMEOUT):
-                logger.info("No speech within %.0fs, stopping recording", VOICEPRINT_NO_SPEECH_TIMEOUT)
+                levels = sorted(self._voiceprint_energies) or [0.0]
+                logger.info("No speech within %.0fs, stopping recording (mic rms floor=%.4f, peak=%.4f)",
+                            VOICEPRINT_NO_SPEECH_TIMEOUT, levels[len(levels) // 5], levels[-1])
                 self._voiceprint_check_buffer.clear()
                 self._voiceprint_voiced.clear()
                 self._voiceprint_check_done = True
