@@ -297,12 +297,18 @@ async def export_scenes_json(include_builtin: bool = False):
     }
 
 
+class HotkeyCheck(BaseModel):
+    hotkey: str
+    scene_id: str = ""
+
+
 @scene_router.post("/validate-hotkey")
-async def validate_hotkey(hotkey: str, scene_id: str = ""):
+async def validate_hotkey(req: HotkeyCheck):
     """
-    Validate hotkey for conflicts.
-    验证快捷键冲突。
+    Validate hotkey for conflicts. The page sends a JSON body.
+    验证快捷键冲突（页面以 JSON 发送）。
     """
+    hotkey, scene_id = req.hotkey, req.scene_id
     manager = get_scene_manager()
     
     for scene in manager.list_scenes():
