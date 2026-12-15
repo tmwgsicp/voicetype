@@ -250,11 +250,13 @@ async def test_connection():
         try:
             from openai import AsyncOpenAI
             import asyncio
+            from ..utils.net import llm_http_client
             
             client = AsyncOpenAI(
                 api_key=_current_config.llm_api_key,
                 base_url=_current_config.llm_base_url,
                 timeout=10.0,  # 10s timeout
+                http_client=llm_http_client(),
             )
             
             # Real LLM test: send a minimal request

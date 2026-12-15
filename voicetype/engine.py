@@ -140,9 +140,8 @@ class VoiceTypingEngine:
 
         self._voiceprint_enabled = False
         
-        # KWS initialization (if enabled)
-        if self._sherpa_kws_enabled:
-            self._init_kws()
+        # KWS 模型在 start() 里后台加载（约 1.5 秒），不挡启动
+        self._kws_task: Optional[asyncio.Task] = None
         
         # Audio buffer for voiceprint verification
         self._audio_buffer: list[bytes] = []
@@ -327,17 +326,21 @@ class VoiceTypingEngine:
         await self.edit_hotkey_listener.start()
         await self.reply_hotkey_listener.start()
 
-        # 启动KWS（如果启用）
-        if self._kws_ext:
-            try:
-                await self._kws_ext.on_start()  # 使用 on_start()
-                # 启动麦克风用于KWS监听
-                self._microphone.on_audio(self._on_kws_audio_wrapper)  # 使用 on_audio()
-                loop = asyncio.get_event_loop()
-                self._microphone.start(loop)  # 传递 event loop
-                logger.info("KWS started, listening for wake words...")
-            except Exception as e:
-                logger.error(f"Failed to start KWS: {e}")
+        # 启动KWS（如果启用）：模型在后台线程加载，好了再开麦克风监听
+        if self._sherpa_kws_enabled:
+            async def _start_kws():
+                await asyncio.get_running_loop().run_in_executor(None, self._init_kws)
+                if not self._kws_ext:
+                    return
+                try:
+                    await self._kws_ext.on_start()
+                    # 启动麦克风用于KWS监听
+                    self._microphone.on_audio(self._on_kws_audio_wrapper)
+                    self._microphone.start(asyncio.get_running_loop())
+                    logger.info("KWS started, listening for wake words...")
+                except Exception as e:
+                    logger.error(f"Failed to start KWS: {e}")
+            self._kws_task = asyncio.create_task(_start_kws())
 
         # 后台预热 Sherpa 本地模型（常驻），让首次按 F9 也能秒开、避免等待
         if self._asr_provider == "sherpa":
@@ -353,6 +356,10 @@ class VoiceTypingEngine:
                     logger.warning(f"Sherpa prewarm skipped: {e}")
             asyncio.create_task(_prewarm_sherpa())
 
+        # 后台先读好 TLS 证书，第一句 AI 润色不用再等这一步
+        from .utils.net import tls_context
+        asyncio.get_running_loop().run_in_executor(None, tls_context)
+
         logger.info("VoiceTypingEngine started")
 
     async def stop(self):
@@ -367,6 +374,8 @@ class VoiceTypingEngine:
         await self.pipeline.close()
         
         # 停止KWS
+        if self._kws_task and not self._kws_task.done():
+            self._kws_task.cancel()
         if self._kws_ext:
             try:
                 await self._kws_ext.on_stop()
@@ -398,7 +407,7 @@ class VoiceTypingEngine:
             self._sherpa_keywords = new_keywords
 
             # 3. 重新初始化KWS
-            self._init_kws()
+            await asyncio.get_running_loop().run_in_executor(None, self._init_kws)
 
             # 4. 重新启动KWS
             if self._kws_ext:
@@ -431,7 +440,7 @@ class VoiceTypingEngine:
             self._sherpa_keywords = sherpa_keywords
             
             # 初始化 KWS
-            self._init_kws()
+            await asyncio.get_running_loop().run_in_executor(None, self._init_kws)
             
             # 启动 KWS
             if self._kws_ext:
@@ -462,7 +471,9 @@ class VoiceTypingEngine:
             # 更新配置
             self._sherpa_kws_enabled = False
             
-            # 停止 KWS
+            # 停止 KWS（启动时的后台加载若还没完成，一并取消）
+            if self._kws_task and not self._kws_task.done():
+                self._kws_task.cancel()
             if self._kws_ext:
                 await self._kws_ext.on_stop()
                 logger.info("✓ KWS stopped")
@@ -1216,7 +1227,7 @@ class VoiceTypingEngine:
         if cs:
             self.pipeline.set_scene(cs.to_scene())
             self.pipeline.set_custom_prompt(cs.prompt)
-        logger.info("Auto scene: %s (window: %s)", scene_id, window.app_name)
+        logger.debug("Auto scene: %s (window: %s)", scene_id, window.app_name)
         await self._broadcast({
             "type": "scene_change",
             "scene": scene_id,

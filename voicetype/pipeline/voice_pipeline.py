@@ -56,16 +56,13 @@ class VoiceTypingPipeline:
         self._llm_enabled = bool(llm_api_key and llm_api_key.strip())
         
         if self._llm_enabled:
-            self._client = AsyncOpenAI(
-                api_key=llm_api_key,
-                base_url=llm_base_url,
-            )
+            # 客户端到第一次用时才建（见 _client），不拖慢启动
+            self._llm_key, self._llm_base_url = llm_api_key, llm_base_url
             self._model = llm_model
             self._temperature = llm_temperature
             self._max_tokens = llm_max_tokens
             logger.info("✓ LLM enabled: model=%s, base_url=%s", llm_model, llm_base_url)
         else:
-            self._client = None
             logger.warning("✗ LLM disabled: API Key not configured (will output raw ASR text directly)")
 
         self._current_scene: Scene = SCENES["general"]
@@ -82,6 +79,22 @@ class VoiceTypingPipeline:
         rules_file = get_config_dir() / "rules.json"
         self._rule_replacer = RuleReplacer(rules_file=rules_file)
 
+
+    _client_obj = None
+
+    @property
+    def _client(self):
+        """AsyncOpenAI client, built on first use and sharing the process TLS context."""
+        if not self._llm_enabled:
+            return None
+        if self._client_obj is None:
+            from ..utils.net import llm_http_client
+            self._client_obj = AsyncOpenAI(
+                api_key=self._llm_key,
+                base_url=self._llm_base_url,
+                http_client=llm_http_client(),
+            )
+        return self._client_obj
     def set_scene(self, scene: Scene):
         self._current_scene = scene
     
@@ -288,5 +301,5 @@ class VoiceTypingPipeline:
             return ""
 
     async def close(self):
-        if self._client:
-            await self._client.close()
+        if self._client_obj is not None:
+            await self._client_obj.close()
