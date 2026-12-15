@@ -149,7 +149,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   
   build-macos:
-    runs-on: macos-14  # 只构建 Apple Silicon (aarch64)
+    runs-on: macos-15  # 只构建 Apple Silicon (aarch64)；macos-14 已被 GitHub 停用
     
     steps:
       - name: Checkout code
