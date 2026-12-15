@@ -1,129 +1,104 @@
 <!--
   Copyright (C) 2026 VoiceType Contributors
   Licensed under AGPL-3.0
+
+  词典页：识别后把常听错的词替换成正确写法（错词 → 正确词）。
+  Dictionary page: replacement rules applied to recognised text (wrong -> correct).
 -->
 <template>
-  <div class="rule-manager">
-    <div class="content-grid">
-      <section class="unified-card">
-        <div class="card-header">
-          <span class="card-title">术语规则管理</span>
-        </div>
+  <div class="vt-page">
+    <div class="vt-page-head">
+      <div>
+        <h1 class="vt-title">词典</h1>
+        <p class="vt-subtitle">把常被听错的词、产品名、人名纠正成正确写法。</p>
+      </div>
+      <div class="head-actions">
+        <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
+          <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" square title="更多" aria-label="更多" />
+        </UDropdownMenu>
+        <UButton color="neutral" icon="i-lucide-plus" @click="showAddDialog = true">新词</UButton>
+      </div>
+    </div>
 
-        <UAlert
-          class="card-hint"
-          color="primary"
-          variant="subtle"
-          icon="i-lucide-info"
-          description="自动纠正语音识别中的专业术语、产品名、人名等常见错误"
-        />
+    <!-- 快速添加：照 Superwhisper，一行输入，回车即加 / Quick add, Enter to submit -->
+    <div class="quick-add">
+      <input
+        ref="quickWrongEl"
+        v-model="quickWrong"
+        class="quick-input"
+        placeholder="听错的词，例如：克劳德库德"
+        @keydown.enter.prevent="onQuickWrongEnter"
+      />
+      <UIcon name="i-lucide-arrow-right" class="quick-arrow" />
+      <input
+        ref="quickCorrectEl"
+        v-model="quickCorrect"
+        class="quick-input"
+        placeholder="替换为，例如：Claude Code"
+        @keydown.enter.prevent="quickAdd"
+      />
+      <span class="vt-kbd">Enter</span>
+    </div>
 
-        <!-- Form Section: Stats & Actions -->
-        <div class="form-section">
-          <div class="stats-actions-row">
-            <div class="stats-group">
-              <UBadge color="neutral" variant="soft" size="lg">
-                总规则 <span class="stat-value">{{ rules.length }}</span>
-              </UBadge>
-              <UBadge color="neutral" variant="soft" size="lg">
-                已启用 <span class="stat-value">{{ enabledCount }}</span>
-              </UBadge>
-            </div>
-            <div class="actions-group">
-              <UButton color="neutral" variant="outline" icon="i-lucide-upload" @click="showImportDialog = true">导入</UButton>
-              <UButton color="neutral" variant="outline" icon="i-lucide-download" @click="exportRules">导出</UButton>
-              <UButton color="primary" icon="i-lucide-plus" @click="showAddDialog = true">新建规则</UButton>
-            </div>
+    <div class="filter-row">
+      <UTabs
+        v-model="categoryTab"
+        :items="categoryTabs"
+        :content="false"
+        variant="pill"
+        size="sm"
+      />
+      <span class="vt-meta">已启用 {{ enabledCount }} / {{ rules.length }}</span>
+    </div>
+
+    <div v-if="filteredRules.length === 0" class="vt-list">
+      <div class="vt-empty">
+        <UIcon name="i-lucide-book-a" class="vt-empty-icon" />
+        <p>{{ rules.length === 0 ? '词典还是空的。' : '这个分类下没有词。' }}</p>
+        <p class="vt-meta empty-next">在上方输入听错的词和正确写法，按 Enter 添加。</p>
+      </div>
+    </div>
+
+    <div v-else class="vt-list">
+      <div
+        v-for="rule in filteredRules"
+        :key="rule.id"
+        :class="['vt-row', 'vt-row-hover', 'rule-row', { disabled: !rule.enabled }]"
+        @click="editRule(rule)"
+      >
+        <div class="vt-row-main">
+          <div class="vt-row-title rule-pair">
+            <span class="rule-word">{{ rule.wrong }}</span>
+            <!-- 错词与正确词相同（导入的纯术语）时只显示一个词 / plain term when both sides match -->
+            <template v-if="rule.correct !== rule.wrong">
+              <span class="rule-arrow"><UIcon name="i-lucide-arrow-right" /></span>
+              <span class="rule-word">{{ rule.correct }}</span>
+            </template>
+          </div>
+          <div class="vt-meta rule-meta">
+            {{ categoryDisplayName(rule.category) }}<template v-if="rule.case_sensitive"> · 区分大小写</template><template v-if="rule.whole_word"> · 全词匹配</template>
           </div>
         </div>
-
-        <!-- Form Section: Category Filter -->
-        <div class="form-section">
-          <h3 class="form-section-title">分类筛选</h3>
-          <div class="category-filter">
-            <UButton
-              :color="selectedCategory === null ? 'primary' : 'neutral'"
-              :variant="selectedCategory === null ? 'solid' : 'outline'"
-              @click="selectedCategory = null"
-            >
-              全部 ({{ rules.length }})
-            </UButton>
-            <UButton
-              v-for="cat in categories"
-              :key="cat"
-              :color="selectedCategory === cat ? 'primary' : 'neutral'"
-              :variant="selectedCategory === cat ? 'solid' : 'outline'"
-              @click="selectedCategory = cat"
-            >
-              {{ categoryDisplayName(cat) }} ({{ categoryCount(cat) }})
-            </UButton>
-          </div>
+        <div class="row-ops" @click.stop>
+          <UButton color="neutral" variant="ghost" icon="i-lucide-square-pen" size="sm" square title="编辑" aria-label="编辑" @click="editRule(rule)" />
+          <UButton color="neutral" variant="ghost" icon="i-lucide-trash-2" size="sm" square title="删除" aria-label="删除" @click="deleteRule(rule)" />
         </div>
-
-        <!-- Form Section: Rules List -->
-        <div class="form-section" style="border-bottom: none;">
-          <h3 class="form-section-title">规则列表</h3>
-          <div class="rules-list">
-            <div v-if="filteredRules.length === 0" class="empty-state">
-              <p>暂无规则，点击"新建规则"添加第一条</p>
-            </div>
-
-            <div
-              v-for="rule in filteredRules"
-              :key="rule.id"
-              :class="['rule-item', { disabled: !rule.enabled }]"
-            >
-              <div class="rule-content">
-                <div class="rule-main">
-                  <span class="rule-wrong">{{ rule.wrong }}</span>
-                  <UIcon name="i-lucide-arrow-right" class="rule-arrow" />
-                  <span class="rule-correct">{{ rule.correct }}</span>
-                </div>
-                <div class="rule-meta">
-                  <UBadge color="neutral" variant="soft">{{ categoryDisplayName(rule.category) }}</UBadge>
-                  <UBadge v-if="rule.case_sensitive" color="warning" variant="soft">区分大小写</UBadge>
-                  <UBadge v-if="rule.whole_word" color="warning" variant="soft">全词匹配</UBadge>
-                </div>
-              </div>
-              <div class="rule-actions-cell">
-                <USwitch :model-value="rule.enabled" @update:model-value="toggleRule(rule)" />
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  icon="i-lucide-square-pen"
-                  square
-                  title="编辑"
-                  aria-label="编辑"
-                  @click="editRule(rule)"
-                />
-                <UButton
-                  color="error"
-                  variant="ghost"
-                  icon="i-lucide-trash-2"
-                  square
-                  title="删除"
-                  aria-label="删除"
-                  @click="deleteRule(rule)"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        <USwitch :model-value="rule.enabled" @click.stop @update:model-value="toggleRule(rule)" />
+      </div>
     </div>
 
     <!-- Add/Edit Dialog -->
     <UModal
       :open="showAddDialog || showEditDialog"
-      :title="showEditDialog ? '编辑规则' : '新建规则'"
+      :title="showEditDialog ? '编辑词条' : '新词'"
       @update:open="(v: boolean) => { if (!v) closeDialog() }"
     >
       <template #body>
         <div class="dialog-form">
-          <UFormField label="错误发音" required>
+          <UFormField label="听错的词" required>
             <UInput v-model="formData.wrong" placeholder="例如：克劳德库德" class="w-full" />
           </UFormField>
-          <UFormField label="正确写法" required>
+          <UFormField label="替换为" required>
             <UInput v-model="formData.correct" placeholder="例如：Claude Code" class="w-full" />
           </UFormField>
           <UFormField label="分类">
@@ -136,13 +111,13 @@
       <template #footer>
         <div class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="closeDialog">取消</UButton>
-          <UButton color="primary" @click="saveRule">保存</UButton>
+          <UButton color="neutral" @click="saveRule">保存</UButton>
         </div>
       </template>
     </UModal>
 
     <!-- Import Dialog -->
-    <UModal v-model:open="showImportDialog" title="导入规则">
+    <UModal v-model:open="showImportDialog" title="导入词典">
       <template #body>
         <div class="dialog-form">
           <UFormField label="JSON 数据">
@@ -154,13 +129,13 @@
               :ui="{ base: 'font-mono' }"
             />
           </UFormField>
-          <UCheckbox v-model="importMerge" label="合并模式（不清空现有规则）" />
+          <UCheckbox v-model="importMerge" label="合并模式（不清空现有词条）" />
         </div>
       </template>
       <template #footer>
         <div class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="showImportDialog = false">取消</UButton>
-          <UButton color="primary" @click="importRules">导入</UButton>
+          <UButton color="neutral" @click="importRules">导入</UButton>
         </div>
       </template>
     </UModal>
@@ -187,6 +162,12 @@ interface Rule {
 
 const rules = ref<Rule[]>([])
 const selectedCategory = ref<string | null>(null)
+const ALL = '__all__'
+// UTabs 的值不能是 null，用哨兵值映射 selectedCategory / UTabs needs a non-null value
+const categoryTab = computed({
+  get: () => selectedCategory.value ?? ALL,
+  set: (v: string | number) => { selectedCategory.value = v === ALL ? null : String(v) },
+})
 const showAddDialog = ref(false)
 const showEditDialog = ref(false)
 const showImportDialog = ref(false)
@@ -225,6 +206,62 @@ const filteredRules = computed(() => {
   return rules.value.filter(r => r.category === selectedCategory.value)
 })
 
+const categoryTabs = computed(() => [
+  { label: `全部 ${rules.value.length}`, value: ALL },
+  ...categories.value.map(cat => ({ label: `${categoryDisplayName(cat)} ${categoryCount(cat)}`, value: cat })),
+])
+
+const moreItems = [[
+  { label: '导入', icon: 'i-lucide-upload', onSelect: () => { showImportDialog.value = true } },
+  { label: '导出', icon: 'i-lucide-download', onSelect: () => { exportRules() } },
+]]
+
+const quickWrong = ref('')
+const quickCorrect = ref('')
+const quickWrongEl = ref<HTMLInputElement | null>(null)
+const quickCorrectEl = ref<HTMLInputElement | null>(null)
+
+// 第一个框回车：没填替换词就跳到第二个框 / Enter in the first box moves on when the second is empty
+const onQuickWrongEnter = () => {
+  if (!quickWrong.value.trim()) return
+  if (!quickCorrect.value.trim()) {
+    quickCorrectEl.value?.focus()
+    return
+  }
+  quickAdd()
+}
+
+const quickAdd = async () => {
+  const wrong = quickWrong.value.trim()
+  const correct = quickCorrect.value.trim()
+  if (!wrong) {
+    quickWrongEl.value?.focus()
+    return
+  }
+  if (!correct) {
+    quickCorrectEl.value?.focus()
+    return
+  }
+  try {
+    await api.post('/api/rules', {
+      id: '',
+      wrong,
+      correct,
+      category: selectedCategory.value ?? 'general',
+      case_sensitive: false,
+      whole_word: false,
+    })
+    notify.success('已添加')
+    quickWrong.value = ''
+    quickCorrect.value = ''
+    quickWrongEl.value?.focus()
+    await loadRules()
+  } catch (error) {
+    notify.error('保存失败')
+    console.error(error)
+  }
+}
+
 const categoryDisplayName = (cat: string) => {
   const names: Record<string, string> = {
     general: '通用',
@@ -245,7 +282,7 @@ const loadRules = async () => {
     const data = await api.get('/api/rules')
     rules.value = data.rules
   } catch (error) {
-    notify.error('加载规则失败')
+    notify.error('加载词典失败')
     console.error(error)
   }
 }
@@ -257,7 +294,7 @@ const editRule = (rule: Rule) => {
 
 const saveRule = async () => {
   if (!formData.value.wrong || !formData.value.correct) {
-    notify.warning('请填写错误发音和正确写法')
+    notify.warning('请填写听错的词和替换为')
     return
   }
 
@@ -266,10 +303,10 @@ const saveRule = async () => {
     
     if (isEdit) {
       await api.put(`/api/rules/${formData.value.id}`, formData.value)
-      notify.success('规则已更新')
+      notify.success('已更新')
     } else {
       await api.post('/api/rules', formData.value)
-      notify.success('规则已创建')
+      notify.success('已添加')
     }
     
     closeDialog()
@@ -291,11 +328,11 @@ const toggleRule = async (rule: Rule) => {
 }
 
 const deleteRule = async (rule: Rule) => {
-  if (!await confirm({ title: '删除规则', message: `确定删除规则「${rule.wrong} → ${rule.correct}」？`, confirmText: '删除', danger: true })) return
+  if (!await confirm({ title: '删除词条', message: `确定删除「${rule.wrong} → ${rule.correct}」？`, confirmText: '删除', danger: true })) return
 
   try {
     await api.del(`/api/rules/${rule.id}`)
-    notify.success('规则已删除')
+    notify.success('已删除')
     await loadRules()
   } catch (error) {
     notify.error('删除失败')
@@ -314,7 +351,7 @@ const exportRules = async () => {
     a.click()
     URL.revokeObjectURL(url)
     
-    notify.success('规则已导出')
+    notify.success('词典已导出')
   } catch (error) {
     notify.error('导出失败')
     console.error(error)
@@ -330,7 +367,7 @@ const importRules = async () => {
       merge: importMerge.value,
     })
     
-    notify.success(`已导入 ${result.imported} 条规则`)
+    notify.success(`已导入 ${result.imported} 条`)
     showImportDialog.value = false
     importData.value = ''
     await loadRules()
@@ -359,158 +396,64 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.rule-manager {
-  padding: 0;
-}
+.head-actions { display: flex; align-items: center; gap: 8px; }
 
-.content-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-lg);
-}
-
-.unified-card {
+.quick-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  height: 44px;
+  margin-bottom: 16px;
   background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-large);
-  box-shadow: var(--shadow-light);
-  overflow: hidden;
+  border: 1px solid var(--separator);
+  border-radius: 12px;
 }
-
-.card-header {
-  padding: var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-  background: var(--bg-secondary);
-}
-
-.card-title {
-  font-size: 18px;
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-}
-
-.card-hint {
-  margin: var(--space-lg);
-  width: auto;
-}
-
-.form-section {
-  padding: var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.form-section:last-child {
-  border-bottom: none;
-}
-
-.form-section-title {
-  font-size: 16px;
-  font-weight: var(--font-semibold);
-  margin-bottom: var(--space-md);
-}
-
-.stats-actions-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-}
-
-.stats-group {
-  display: flex;
-  gap: var(--space-md);
-}
-
-.stat-value {
-  margin-left: var(--space-xs);
-  font-size: var(--font-base);
-  font-weight: var(--font-bold);
-  color: var(--primary-color);
-}
-
-.actions-group {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-.category-filter {
-  display: flex;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.empty-state {
-  padding: var(--space-xl);
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.rule-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-  transition: background var(--duration-fast);
-}
-
-.rule-item:last-child {
-  border-bottom: none;
-}
-
-.rule-item:hover {
-  background: var(--bg-secondary);
-}
-
-.rule-item.disabled {
-  opacity: 0.5;
-}
-
-.rule-content {
+.quick-add:focus-within { border-color: var(--label-tertiary); }
+.quick-input {
   flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--label);
 }
+.quick-input::placeholder { color: var(--label-tertiary); }
+.quick-arrow { color: var(--label-tertiary); flex-shrink: 0; }
 
-.rule-main {
+.filter-row {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-sm);
-  font-size: var(--font-base);
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.rule-wrong {
-  color: var(--error-color);
-  font-weight: var(--font-semibold);
-}
-
+.rule-row.disabled .vt-row-main { opacity: 0.45; }
+.rule-pair { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rule-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rule-arrow {
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.rule-correct {
-  color: var(--success-color);
-  font-weight: var(--font-semibold);
-}
-
-.rule-meta {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-.rule-actions-cell {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-md);
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: var(--bg-fill);
+  color: var(--label-secondary);
+  font-size: 13px;
 }
+.rule-meta { margin-top: 2px; }
 
-@media (max-width: 900px) {
-  .stats-actions-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
+/* 编辑/删除只在悬停时出现 / row actions appear on hover */
+.row-ops { display: flex; gap: 2px; opacity: 0; transition: opacity 120ms; }
+.rule-row:hover .row-ops,
+.row-ops:focus-within { opacity: 1; }
+
+.empty-next { margin-top: 4px; }
 
 .dialog-form {
   display: flex;
