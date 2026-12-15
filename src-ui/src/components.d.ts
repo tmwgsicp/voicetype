@@ -22,6 +22,7 @@ declare module 'vue' {
     SettingsDialog: typeof import('./components/SettingsDialog.vue')['default']
     StatsDialog: typeof import('./components/StatsDialog.vue')['default']
     TextActionManager: typeof import('./components/TextActionManager.vue')['default']
+    UAlert: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Alert.vue')['default']
     UApp: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
     UButton: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']
     UCheckbox: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']

@@ -12,7 +12,7 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2.0-FFC131?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app/)
 
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/tmwgsicp/voicetype/releases)
-[![macOS](https://img.shields.io/badge/macOS-Intel%20%7C%20Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/tmwgsicp/voicetype/releases)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/tmwgsicp/voicetype/releases)
 
 </div>
 
@@ -76,7 +76,7 @@
 - **跨平台桌面应用**
   - 基于 Tauri 2.0 + Vue 3 + FastAPI
   - 原生体验，支持 Windows 10/11
-  - macOS 支持（Intel & Apple Silicon，测试中）
+  - macOS 支持（Apple Silicon，测试中）
 
 - **实时悬浮窗**
   - 通过颜色和动画效果显示不同录音状态
@@ -91,11 +91,15 @@
 前往 [Releases](https://github.com/tmwgsicp/voicetype/releases) 下载最新版本:
 
 - **Windows 10/11 (x64)**: `VoiceType_x.x.x_x64-setup.exe` (约 600MB)
-- **macOS (Intel/Apple Silicon)**: `VoiceType_x.x.x_x64.dmg` / `VoiceType_x.x.x_aarch64.dmg` (约 600MB，测试中）
+- **macOS (Apple Silicon，M 系列芯片)**: `VoiceType_x.x.x_aarch64.dmg` (约 600MB，测试中）。暂不提供 Intel Mac 安装包
 
 安装后即可使用,所有必需的 AI 模型已内置(双语 ASR、声纹识别、关键词唤醒)。
 
-> **macOS 用户注意**: macOS 版本代码已适配,但未经充分测试。如遇问题请提交 Issue 反馈,感谢!
+> **macOS 用户注意**: macOS 版本未经充分测试,如遇问题请提交 Issue 反馈,感谢!
+>
+> 1. **打开时提示"无法验证"或"已损坏"**: 安装包没有 Apple 开发者签名。把 VoiceType 拖进"应用程序"后,在终端运行 `xattr -dr com.apple.quarantine /Applications/VoiceType.app` 再打开;或先打开一次,再到"系统设置 → 隐私与安全性"底部点"仍要打开"。
+> 2. **快捷键没反应、文字粘贴不进去**: 需要辅助功能权限。首页会出现提示,点"打开系统设置"打开 VoiceType 的开关,然后退出并重新打开 VoiceType。
+> 3. **听写没声音**: 首次听写时系统会询问麦克风权限,请允许。
 
 ### 方式二:开发者部署
 
@@ -332,7 +336,7 @@ cd src-ui && npm run tauri:build
 
 打包产物:
 - Windows: `src-tauri/target/release/bundle/nsis/VoiceType_x.x.x_x64-setup.exe` (~600MB)
-- macOS: `src-tauri/target/release/bundle/dmg/VoiceType_x.x.x_x64.dmg` (~600MB，测试中）
+- macOS: `src-tauri/target/release/bundle/dmg/VoiceType_x.x.x_aarch64.dmg` (~600MB，测试中，在 Apple Silicon 上打包）
 
 **包含内容**:
 - Tauri 桌面框架(系统托盘 + 设置界面 + 悬浮窗)
