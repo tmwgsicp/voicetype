@@ -20,6 +20,7 @@ declare module 'vue' {
     RuleManager: typeof import('./components/RuleManager.vue')['default']
     SceneManager: typeof import('./components/SceneManager.vue')['default']
     SettingsDialog: typeof import('./components/SettingsDialog.vue')['default']
+    StatsDialog: typeof import('./components/StatsDialog.vue')['default']
     TextActionManager: typeof import('./components/TextActionManager.vue')['default']
     UApp: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
     UButton: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']

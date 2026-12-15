@@ -39,7 +39,10 @@
           <div class="week-bars">
             <span v-for="d in week" :key="d.day" :title="`${d.day}：${d.chars} 字`" :style="{ height: barHeight(d.chars) }" :class="{ today: d.day === todayKey }" />
           </div>
-          <div class="vt-meta">近 7 天 · 今天 {{ fmt(summary.today_chars) }} 字</div>
+          <div class="week-foot">
+            <span class="vt-meta">近 7 天 · 今天 {{ fmt(summary.today_chars) }} 字</span>
+            <button class="all-stats" @click="statsOpen = true">全部统计<UIcon name="i-lucide-chevron-right" class="size-3.5" /></button>
+          </div>
         </div>
       </div>
     </div>
@@ -82,6 +85,8 @@
     <div v-if="hasMore" class="more">
       <UButton color="neutral" variant="ghost" :loading="loading" @click="loadMore">显示更早的</UButton>
     </div>
+
+    <StatsDialog v-model:open="statsOpen" />
   </div>
 </template>
 
@@ -90,6 +95,7 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useApi } from '../composables/useApi'
 import { useFeedback } from '../composables/useFeedback'
 import { useSettings, hotkeyParts } from '../composables/useSettings'
+import StatsDialog from '../components/StatsDialog.vue'
 
 defineEmits<{ settings: [section: string] }>()
 
@@ -107,6 +113,7 @@ const hasMore = ref(false)
 const loading = ref(true)
 const query = ref('')
 const copiedId = ref<number | null>(null)
+const statsOpen = ref(false)
 const recording = ref(false)
 const ready = ref<boolean | null>(null)
 let poll: number | null = null
@@ -270,6 +277,9 @@ onUnmounted(() => { if (poll) clearInterval(poll) })
 .week-bars { display: flex; align-items: flex-end; gap: 4px; height: 32px; margin-bottom: 6px; }
 .week-bars span { flex: 1; border-radius: 3px 3px 0 0; background: var(--bg-fill-hover); }
 .week-bars span.today { background: var(--accent); }
+.week-foot { display: flex; justify-content: space-between; align-items: center; }
+.all-stats { display: inline-flex; align-items: center; gap: 1px; font-size: 12px; color: var(--label-secondary); background: none; border: 0; cursor: pointer; padding: 0; }
+.all-stats:hover { color: var(--accent); }
 
 .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .entry { align-items: flex-start; }
