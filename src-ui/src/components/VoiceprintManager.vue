@@ -4,175 +4,146 @@
 -->
 <template>
   <div class="voiceprint-manager">
-    <div class="content-grid">
-      <!-- Header Card -->
-      <section class="unified-card">
-        <div class="card-header">
-          <div class="header-left">
-            <span class="card-title">声纹识别</span>
-            <p class="card-subtitle">只识别您的声音，自动过滤杂音和他人声音</p>
-          </div>
-          <div class="header-right">
-            <USwitch v-model="enabled" :label="enabled ? '已启用' : '已禁用'" @change="toggleEnabled" />
+    <div class="vt-list">
+      <div class="vt-row">
+        <div class="vt-row-main">
+          <div class="vt-row-title">声纹验证</div>
+          <div class="vt-row-desc">只听你的声音，旁人说话和背景杂音不会被打出来。</div>
+          <div v-if="enabled && voiceprints.length === 0" class="row-warn">
+            <UIcon name="i-lucide-triangle-alert" class="size-3.5" />
+            还没有录入声纹，录入后才会生效
           </div>
         </div>
-
-        <UAlert
-          v-if="enabled && voiceprints.length === 0"
-          class="card-hint"
-          color="warning"
-          variant="subtle"
-          icon="i-lucide-triangle-alert"
-          description="声纹识别已启用，但未注册声纹。请先注册您的声纹，系统才能识别您的声音。"
-        />
-
-        <UAlert
-          v-else-if="enabled && voiceprints.length > 0"
-          class="card-hint"
-          color="success"
-          variant="subtle"
-          icon="i-lucide-circle-check"
-          :description="`声纹识别运行中 · 已注册 ${voiceprints.length} 个声纹 · 按 F9 录音 → 自动验证声纹 → 通过后识别文字`"
-        />
-
-        <!-- Form Section: Voiceprints List or Empty State -->
-        <div class="form-section" style="border-bottom: none;">
-          <div v-if="voiceprints.length === 0" class="empty-state">
-            <UIcon name="i-lucide-mic" class="empty-icon" />
-            <div class="empty-title">还没有声纹</div>
-            <div class="empty-text">注册您的声纹后，系统将只识别您的声音</div>
-            <UButton color="primary" @click="showEnrollDialog = true">注册声纹</UButton>
-          </div>
-
-          <div v-else>
-            <div class="section-header">
-              <h3 class="form-section-title">已注册声纹 ({{ voiceprints.length }})</h3>
-              <UButton color="primary" size="sm" icon="i-lucide-plus" @click="showEnrollDialog = true">注册新声纹</UButton>
-            </div>
-
-            <div class="voiceprints-list">
-              <div
-                v-for="vp in voiceprints"
-                :key="vp.speaker_id"
-                class="voiceprint-item"
-              >
-                <div class="vp-header">
-                  <div class="vp-info">
-                    <UIcon name="i-lucide-mic" class="vp-icon" />
-                    <div class="vp-details">
-                      <div class="vp-name">{{ vp.speaker_id }}</div>
-                      <div class="vp-meta">
-                        {{ vp.provider }} · {{ vp.embedding_size }} 维向量
-                        <UBadge v-if="vp.enrollment_rounds" color="primary" variant="soft" size="sm" class="ml-2">
-                          已录 {{ vp.enrollment_rounds }} 轮
-                        </UBadge>
-                      </div>
-                    </div>
-                  </div>
-                  <UButton
-                    color="error"
-                    variant="ghost"
-                    icon="i-lucide-trash-2"
-                    square
-                    title="删除"
-                    aria-label="删除"
-                    @click="deleteVoiceprint(vp.speaker_id)"
-                  />
-                </div>
-
-                <div class="vp-body">
-                  <div class="threshold-control">
-                    <div class="threshold-header">
-                      <label>相似度阈值</label>
-                      <span class="threshold-value">{{ vp.threshold.toFixed(2) }}</span>
-                    </div>
-                    <USlider
-                      v-model="vp.threshold"
-                      :min="0.4"
-                      :max="0.8"
-                      :step="0.05"
-                      class="my-2"
-                      @change="updateThreshold(vp.speaker_id, vp.threshold)"
-                    />
-                    <div class="threshold-scale">
-                      <span>0.40 宽松</span>
-                      <span>0.60 平衡</span>
-                      <span>0.80 严格</span>
-                    </div>
-                    <div class="threshold-hint">
-                      推荐 0.40-0.45（实战）· 0.50+ 容易误伤本人 · 太高会拒绝口音变化
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        <USwitch v-model="enabled" aria-label="声纹验证" @change="toggleEnabled" />
+      </div>
     </div>
+
+    <div class="vt-section-head">已录入的声纹</div>
+    <div class="vt-list">
+      <div v-if="voiceprints.length === 0" class="vt-row">
+        <div class="vt-row-main">
+          <div class="vt-row-title">还没有声纹</div>
+          <div class="vt-row-desc">朗读 {{ totalRounds }} 句话，每句几秒，用来认出你的声音。</div>
+        </div>
+        <UButton color="neutral" @click="openEnroll()">录入声纹</UButton>
+      </div>
+
+      <template v-else>
+        <div v-for="vp in voiceprints" :key="vp.speaker_id" class="vt-row">
+          <UIcon name="i-lucide-audio-lines" class="vp-icon" />
+          <div class="vt-row-main">
+            <div class="vt-row-title">{{ vp.speaker_id }}</div>
+            <div class="vt-row-desc">
+              已录入{{ vp.enrollment_rounds ? ` ${vp.enrollment_rounds} 轮` : '' }}，{{ enabled ? '正在生效' : '验证未开启' }}
+            </div>
+          </div>
+          <UButton color="neutral" variant="outline" size="sm" @click="openEnroll(vp.speaker_id)">补录</UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            icon="i-lucide-trash-2"
+            square
+            aria-label="删除"
+            title="删除"
+            @click="deleteVoiceprint(vp.speaker_id)"
+          />
+        </div>
+        <div class="vt-row vt-row-hover add-row" @click="openEnroll()">
+          <UIcon name="i-lucide-plus" class="size-4" />
+          <span>录入另一个声纹</span>
+        </div>
+      </template>
+    </div>
+
+    <template v-if="voiceprints.length > 0">
+      <div class="vt-section-head">验证严格程度</div>
+      <div class="vt-list">
+        <div v-for="vp in voiceprints" :key="vp.speaker_id" class="vt-row block-row">
+          <div class="slider-head">
+            <div class="vt-row-main">
+              <div class="vt-row-title">{{ voiceprints.length > 1 ? vp.speaker_id : '严格程度' }}</div>
+              <div class="vt-row-desc">越高越不容易被别人触发，但本人也可能被拒。</div>
+            </div>
+            <span class="vt-meta">{{ strictnessLabel(vp.threshold) }} · {{ vp.threshold.toFixed(2) }}</span>
+          </div>
+          <USlider
+            v-model="vp.threshold"
+            :min="0.4"
+            :max="0.8"
+            :step="0.05"
+            @change="updateThreshold(vp.speaker_id, vp.threshold)"
+          />
+          <div class="slider-scale">
+            <span>宽松</span>
+            <span>严格</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="details-toggle" @click="showDetails = !showDetails">
+        <UIcon :name="showDetails ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-4" />
+        技术细节
+      </button>
+      <div v-if="showDetails" class="details">
+        <div v-for="vp in voiceprints" :key="vp.speaker_id">
+          {{ vp.speaker_id }}：{{ vp.provider }} · {{ vp.embedding_size }} 维特征
+        </div>
+        <div>推荐 0.40-0.45；0.50 以上容易误拒本人，口音或嗓音变化时也会被拒。</div>
+      </div>
+    </template>
 
     <!-- Enrollment Dialog -->
     <UModal
       v-model:open="showEnrollDialog"
-      title="注册声纹"
+      title="录入声纹"
+      :description="enrollStep === 0 ? `朗读 ${totalRounds} 句话，每句 3-5 秒，请在安静的地方进行。` : undefined"
       :dismissible="false"
       @after:leave="resetEnrollDialog"
     >
       <template #body>
       <!-- Step 0: Input Speaker ID -->
       <div v-if="enrollStep === 0" class="enroll-content">
-        <UFormField label="用户 ID">
-          <UInput v-model="enrollData.speaker_id" placeholder="例如：user1" :maxlength="32" class="w-full" />
+        <UFormField label="名字" help="用来区分不同的人，例如你的名字">
+          <UInput
+            v-model="enrollData.speaker_id"
+            placeholder="例如：user1"
+            :maxlength="32"
+            class="w-full"
+          />
         </UFormField>
 
-        <div class="enroll-guide">
-          <div class="guide-title">多轮录音说明</div>
-          <ul class="guide-list">
-            <li>需要录制 {{ totalRounds }} 轮语音，每轮 3-5 秒</li>
-            <li>多轮录入可以提高识别准确率</li>
-            <li>请在安静环境中，清晰朗读提示文字</li>
-            <li>每轮保持正常音量和语速</li>
-          </ul>
+        <div class="round-steps">
+          <span
+            v-for="n in totalRounds"
+            :key="n"
+            :class="['round-step', { done: n < enrollRound, current: n === enrollRound }]"
+          >
+            第 {{ n }} 句
+          </span>
         </div>
       </div>
 
       <!-- Step 1: Recording -->
-      <div v-if="enrollStep === 1" class="enroll-content">
-        <div class="recording-ui">
-          <div class="round-indicator">
-            第 {{ enrollRound }} / {{ totalRounds }} 轮录音
-          </div>
-          
-          <div class="suggested-text-box">
-            <div class="suggested-label">请朗读以下文字：</div>
-            <div class="suggested-text">{{ suggestedText }}</div>
-          </div>
+      <div v-if="enrollStep === 1" class="enroll-content center">
+        <div class="vt-meta">第 {{ enrollRound }} / {{ totalRounds }} 句</div>
+        <div class="suggested-text">{{ suggestedText }}</div>
 
-          <div class="recording-visual">
-            <div class="recording-pulse"></div>
-            <div class="recording-time">{{ recordingTime }}s / 5s</div>
-          </div>
-
-          <div class="recording-hint">
-            录音已开始，请清晰朗读上方文字...
-          </div>
-        </div>
+        <div class="recording-pulse"></div>
+        <div class="recording-time">{{ recordingTime }}s / 5s</div>
+        <div class="vt-row-desc">正在录音，请清晰朗读上面这句话</div>
       </div>
 
       <!-- Step 2: Processing -->
-      <div v-if="enrollStep === 2" class="enroll-content">
-        <div class="processing-ui">
-          <UIcon name="i-lucide-loader-circle" class="size-12 animate-spin text-primary" />
-          <div class="processing-text">正在提取声纹特征...</div>
-        </div>
+      <div v-if="enrollStep === 2" class="enroll-content center">
+        <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin state-icon" />
+        <div class="state-text">正在处理...</div>
       </div>
 
       <!-- Step 3: Success -->
-      <div v-if="enrollStep === 3" class="enroll-content">
-        <div class="success-ui">
-          <UIcon name="i-lucide-circle-check" class="size-16 text-success" />
-          <div class="success-text">声纹注册成功！</div>
-        </div>
+      <div v-if="enrollStep === 3" class="enroll-content center">
+        <UIcon name="i-lucide-circle-check" class="size-10 text-success" />
+        <div class="state-text">声纹已录入</div>
       </div>
 
       </template>
@@ -180,15 +151,15 @@
       <template #footer>
         <div v-if="enrollStep === 0" class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="showEnrollDialog = false">取消</UButton>
-          <UButton color="primary" :disabled="!enrollData.speaker_id.trim()" @click="startRecording">
-            {{ enrollRound === 1 ? '开始录音' : `继续第${enrollRound}轮` }}
+          <UButton color="neutral" :disabled="!enrollData.speaker_id.trim()" @click="startRecording">
+            {{ enrollRound === 1 ? '开始录音' : `继续第 ${enrollRound} 句` }}
           </UButton>
         </div>
         <div v-if="enrollStep === 1" class="dialog-btn-row">
-          <UButton color="error" @click="stopRecording">停止录音</UButton>
+          <UButton color="error" variant="soft" @click="stopRecording">停止录音</UButton>
         </div>
         <div v-if="enrollStep === 3" class="dialog-btn-row">
-          <UButton color="primary" @click="resetEnrollDialog">完成</UButton>
+          <UButton color="neutral" @click="resetEnrollDialog">完成</UButton>
         </div>
       </template>
     </UModal>
@@ -207,6 +178,7 @@ const enabled = ref(false)
 const threshold = ref(0.40)
 const voiceprints = ref<any[]>([])
 const showEnrollDialog = ref(false)
+const showDetails = ref(false)
 const enrollStep = ref(0)
 const enrollRound = ref(1)
 const totalRounds = 3
@@ -227,9 +199,22 @@ let mediaStream: MediaStream | null = null
 let audioProcessor: ScriptProcessorNode | null = null
 let audioBuffers: Float32Array[] = []
 
+const strictnessLabel = (value: number) => {
+  if (value < 0.5) return '宽松'
+  if (value < 0.7) return '适中'
+  return '严格'
+}
+
+// 补录时带上已有名字：后端按同名追加轮次，不会覆盖
+// Re-enrolling under an existing name appends rounds on the backend instead of replacing.
+const openEnroll = (speakerId = '') => {
+  enrollData.value = { speaker_id: speakerId, audioBlob: null }
+  showEnrollDialog.value = true
+}
+
 const toggleEnabled = async () => {
   try {
-    await api.post('/api/voiceprint/settings/enable', { 
+    await api.post('/api/voiceprint/settings/enable', {
       enabled: enabled.value,
       threshold: threshold.value,
       provider: 'local'
@@ -262,9 +247,9 @@ const startRecording = async () => {
     audioContext = new AudioContext({ sampleRate: 16000 })
     mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true })
     const source = audioContext.createMediaStreamSource(mediaStream)
-    
+
     audioProcessor = audioContext.createScriptProcessor(4096, 1, 1)
-    
+
     audioProcessor.onaudioprocess = (e) => {
       const inputData = e.inputBuffer.getChannelData(0)
       audioBuffers.push(new Float32Array(inputData))
@@ -369,7 +354,7 @@ const processEnrollment = async () => {
       speaker_id: enrollData.value.speaker_id,
       audio_base64: audio_base64,
     })
-    
+
     if (enrollRound.value < totalRounds) {
       enrollRound.value++
       suggestedText.value = suggestedTexts[Math.min(enrollRound.value - 1, suggestedTexts.length - 1)]
@@ -399,7 +384,7 @@ const resetEnrollDialog = () => {
   suggestedText.value = suggestedTexts[0]
   isRecording.value = false
   enrollData.value = { speaker_id: '', audioBlob: null }
-  
+
   if (recordingTimer) {
     clearInterval(recordingTimer)
     recordingTimer = null
@@ -441,7 +426,7 @@ onMounted(async () => {
 // 监听阈值变化，自动保存
 watch(threshold, async (newValue) => {
   if (!enabled.value) return  // 仅在启用时保存
-  
+
   try {
     await api.post('/api/voiceprint/settings/enable', {
       enabled: enabled.value,
@@ -456,288 +441,56 @@ watch(threshold, async (newValue) => {
 </script>
 
 <style scoped>
-.dialog-btn-row { display: flex; justify-content: flex-end; gap: var(--space-sm); width: 100%; }
+.dialog-btn-row { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
 
-.voiceprint-manager {
-  padding: 0;
+.row-warn {
+  display: flex; align-items: center; gap: 4px; margin-top: 6px;
+  font-size: 12px; color: var(--orange);
 }
 
-.content-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-lg);
+.vp-icon { width: 18px; height: 18px; color: var(--label-secondary); flex-shrink: 0; }
+
+.add-row { gap: 8px; font-size: 13px; color: var(--label-secondary); }
+.add-row:hover { color: var(--label); }
+
+.block-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.slider-head { display: flex; align-items: flex-start; gap: 16px; }
+.slider-scale {
+  display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--label-tertiary); margin-top: -4px;
 }
 
-.unified-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-large);
-  box-shadow: var(--shadow-light);
-  overflow: hidden;
+.details-toggle {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 16px;
+  padding: 2px 0; background: none; border: 0; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--label-secondary);
 }
-
-.card-header {
-  padding: var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-  background: var(--bg-secondary);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.header-left {
-  flex: 1;
-}
-
-.card-title {
-  font-size: 18px;
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 4px;
-}
-
-.card-subtitle {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.header-right {
-  margin-left: var(--space-lg);
-}
-
-.card-hint {
-  margin: var(--space-lg);
-  width: auto;
-}
-
-.form-section {
-  padding: var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.form-section:last-child {
-  border-bottom: none;
-}
-
-.form-section-title {
-  font-size: 16px;
-  font-weight: var(--font-semibold);
-  margin-bottom: var(--space-md);
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-md);
-}
-
-.section-header h3 {
-  margin: 0;
-}
-
-/* Empty State */
-.empty-state {
-  text-align: center;
-  padding: var(--space-xl) 0;
-}
-
-.empty-icon {
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
-  width: 48px;
-  height: 48px;
-  color: var(--text-muted);
-  margin-bottom: var(--space-md);
-}
-
-.empty-title {
-  font-size: var(--font-lg);
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-  margin-bottom: var(--space-sm);
-}
-
-.empty-text {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  margin-bottom: var(--space-lg);
-}
-
-/* Voiceprints List */
-.voiceprints-list {
-  display: grid;
-  gap: var(--space-md);
-}
-
-.voiceprint-item {
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-base);
-  padding: var(--space-md);
-  background: var(--bg-primary);
-  transition: all var(--duration-fast);
-}
-
-.voiceprint-item:hover {
-  box-shadow: var(--shadow-light);
-}
-
-.vp-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-md);
-}
-
-.vp-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.vp-icon {
-  width: 22px;
-  height: 22px;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.vp-name {
-  font-size: var(--font-base);
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-}
-
-.vp-meta {
-  font-size: var(--font-xs);
-  color: var(--text-secondary);
-}
-
-
-.vp-body {
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-light);
-}
-
-.threshold-control {
-  padding: var(--space-sm) 0;
-}
-
-.threshold-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-sm);
-}
-
-.threshold-header label {
-  font-size: var(--font-sm);
-  color: var(--text-primary);
-  font-weight: var(--font-regular);
-}
-
-.threshold-value {
-  font-size: var(--font-sm);
-  color: var(--primary-color);
-  font-weight: var(--font-semibold);
-}
-
-.threshold-scale {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.threshold-hint {
-  font-size: var(--font-xs);
-  color: var(--text-secondary);
-  margin-top: var(--space-sm);
-  line-height: 1.5;
-  word-break: keep-all;
-  white-space: normal;
+.details-toggle:hover { color: var(--label); }
+.details {
+  margin-top: 6px; padding-left: 20px;
+  font-size: 12px; line-height: 1.7; color: var(--label-tertiary);
 }
 
 /* Enrollment Dialog */
-.enroll-content {
-  padding: var(--space-lg) 0;
-}
+.enroll-content { padding: 4px 0; display: flex; flex-direction: column; gap: 16px; }
+.enroll-content.center { align-items: center; text-align: center; gap: 12px; padding: 16px 0; }
 
-.enroll-guide {
-  background: var(--bg-secondary);
-  padding: var(--space-md);
-  border-radius: var(--radius-base);
-  margin-top: var(--space-md);
+.round-steps { display: flex; gap: 8px; }
+.round-step {
+  flex: 1; text-align: center; padding: 6px 0; border-radius: 8px;
+  background: var(--bg-fill); font-size: 12px; color: var(--label-tertiary);
 }
-
-.guide-title {
-  font-size: var(--font-sm);
-  font-weight: var(--font-semibold);
-  color: var(--text-primary);
-  margin-bottom: var(--space-sm);
-}
-
-.guide-list {
-  margin: 0;
-  padding-left: var(--space-lg);
-  list-style: disc;
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  line-height: 2;
-}
-
-.recording-ui,
-.processing-ui,
-.success-ui {
-  text-align: center;
-  padding: var(--space-xl) 0;
-}
-
-.round-indicator {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--primary-color);
-  margin-bottom: var(--space-lg);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--accent-tint);
-  border-radius: var(--radius-base);
-  display: inline-block;
-}
-
-.suggested-text-box {
-  background: var(--bg-secondary);
-  padding: var(--space-md);
-  border-radius: var(--radius-base);
-  margin-bottom: var(--space-lg);
-}
-
-.suggested-label {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  margin-bottom: var(--space-sm);
-}
+.round-step.current { color: var(--label); font-weight: 600; }
+.round-step.done { color: var(--label-secondary); text-decoration: line-through; }
 
 .suggested-text {
-  font-size: var(--font-base);
-  color: var(--text-primary);
-  line-height: var(--leading-normal);
-  font-weight: var(--font-semibold);
-}
-
-.recording-visual {
-  margin: var(--space-xl) 0;
+  width: 100%; padding: 14px 16px; border-radius: 10px; background: var(--bg-fill);
+  font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--label);
 }
 
 .recording-pulse {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto var(--space-md);
-  background: var(--error-color);
-  border-radius: 50%;
+  width: 56px; height: 56px; margin-top: 8px;
+  background: var(--red); border-radius: 50%;
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -746,21 +499,7 @@ watch(threshold, async (newValue) => {
   50% { transform: scale(1.1); opacity: 0.8; }
 }
 
-.recording-time {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  color: var(--error-color);
-}
-
-.recording-hint {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-}
-
-.processing-text,
-.success-text {
-  font-size: var(--font-base);
-  color: var(--text-primary);
-  margin-top: var(--space-md);
-}
+.recording-time { font-size: 18px; font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
+.state-icon { color: var(--label-secondary); }
+.state-text { font-size: 14px; color: var(--label); }
 </style>

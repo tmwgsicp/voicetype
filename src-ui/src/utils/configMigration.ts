@@ -133,7 +133,7 @@ export function mergeConfig<T extends Record<string, any>>(
 /**
  * Full config load pipeline with migration and merge
  * 
- * Usage in SettingsView.vue:
+ * Usage (see composables/useSettings.ts):
  * ```
  * const serverData = await api.getConfig()
  * const migrated = applyMigrations(serverData)
