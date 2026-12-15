@@ -20,6 +20,7 @@ numpy>=1.24.0,<2  # NumPy 2.0 会破坏 sherpa-onnx / sounddevice 的 ABI，必�
 # Voice recognition (voiceprint/speaker verification - lightweight local solution)
 sherpa-onnx>=1.10,<2  # 原本完全没锁版本，native 包，务必锁
 pypinyin>=0.55.0  # Required for KWS keyword encoding
+sentencepiece>=0.2,<1  # sherpa_onnx.text2token(ppinyin) 导入它；缺了唤醒词整个起不来
 
 # ASR WebSocket client
 # 必须 <15：websockets 15 把 extra_headers 改成 additional_headers，会破坏云端 ASR
