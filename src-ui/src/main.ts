@@ -8,10 +8,9 @@ import ui from '@nuxt/ui/vue-plugin'
 import './styles/main.css'
 import App from './App.vue'
 
-// 跟随系统深/浅色：Nuxt UI 组件靠 html.dark 类切换（我们自己的 token 靠 @media 自动切）
-const mq = window.matchMedia('(prefers-color-scheme: dark)')
-const applyTheme = (dark: boolean) => document.documentElement.classList.toggle('dark', dark)
-applyTheme(mq.matches)
-mq.addEventListener('change', (e) => applyTheme(e.matches))
+import { initTheme } from './utils/theme'
+
+// Nuxt UI 组件和我们的 token 都靠 html.dark 切深色 / both Nuxt UI and our tokens key off html.dark
+initTheme()
 
 createApp(App).use(ui).mount('#app')

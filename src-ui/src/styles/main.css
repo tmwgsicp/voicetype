@@ -23,3 +23,35 @@
 /* 深色模式下 Nuxt UI 的反色字会变深，落在蓝色主按钮上看不清；强调色底上一律白字。
    In dark mode Nuxt UI's inverted text turns dark; keep text white on the accent fill. */
 .dark .bg-primary.text-inverted { color: #fff; }
+
+/* ---------- 页面骨架（照 Typeless：白底大标题、细边框列表、灰色分组标题） ----------
+ * Shared page parts, modelled on Typeless: white page, large title, bordered row lists,
+ * grey section headings, keycap chips. Pages use these instead of their own card styles. */
+@layer components {
+  .vt-page { max-width: 760px; margin: 0 auto; }
+  .vt-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .vt-title { font-size: 26px; font-weight: 700; letter-spacing: -0.4px; color: var(--label); margin: 0; }
+  .vt-subtitle { font-size: 13px; color: var(--label-secondary); margin-top: 4px; }
+  .vt-section-head {
+    display: flex; align-items: center; gap: 8px; margin: 28px 0 10px;
+    font-size: 13px; font-weight: 600; color: var(--label-secondary);
+  }
+  .vt-section-head:first-child { margin-top: 0; }
+  .vt-list { background: var(--bg-card); border: 1px solid var(--separator); border-radius: 12px; overflow: hidden; }
+  .vt-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; }
+  .vt-row + .vt-row { border-top: 1px solid var(--separator); }
+  .vt-row-main { flex: 1; min-width: 0; }
+  .vt-row-title { font-size: 14px; font-weight: 500; color: var(--label); }
+  .vt-row-desc { font-size: 12.5px; color: var(--label-secondary); margin-top: 2px; line-height: 1.5; }
+  .vt-row-hover { transition: background 120ms; cursor: pointer; }
+  .vt-row-hover:hover { background: var(--bg-fill); }
+  .vt-meta { font-size: 12px; color: var(--label-tertiary); }
+  .vt-kbd {
+    display: inline-flex; align-items: center; min-width: 24px; justify-content: center;
+    padding: 2px 8px; border: 1px solid var(--separator-opaque); border-bottom-width: 2px;
+    border-radius: 6px; background: var(--bg-card); font-size: 12px; font-weight: 500;
+    color: var(--label); font-family: var(--font-system);
+  }
+  .vt-empty { text-align: center; padding: 40px 16px; color: var(--label-secondary); font-size: 13px; }
+  .vt-empty .vt-empty-icon { width: 28px; height: 28px; color: var(--label-tertiary); margin: 0 auto 10px; display: block; }
+}
