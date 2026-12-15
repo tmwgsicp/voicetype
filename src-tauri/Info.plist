@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Tauri merges this into the macOS app's Info.plist. Without a microphone usage text macOS refuses recording. -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>VoiceType 需要使用麦克风来听写和识别唤醒词。VoiceType uses the microphone for dictation and wake words.</string>
+</dict>
+</plist>

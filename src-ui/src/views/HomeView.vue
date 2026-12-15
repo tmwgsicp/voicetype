@@ -16,6 +16,18 @@
       <span :class="['state', stateClass]"><span class="dot" />{{ stateText }}</span>
     </div>
 
+    <!-- 仅 macOS：缺辅助功能权限时快捷键和粘贴都无效 / macOS only: without Accessibility, hotkeys and paste do nothing -->
+    <UAlert
+      v-if="axMissing"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-shield-alert"
+      title="快捷键还用不了：需要允许 VoiceType 使用辅助功能"
+      description="在系统设置里打开 VoiceType 的开关，然后退出并重新打开 VoiceType。"
+      :actions="[{ label: '打开系统设置', color: 'neutral', onClick: openAxSettings }]"
+      class="ax-alert"
+    />
+
     <div class="top">
       <div class="tip">
         <div class="tip-title">在任何能打字的地方都能用</div>
@@ -116,6 +128,7 @@ const copiedId = ref<number | null>(null)
 const statsOpen = ref(false)
 const recording = ref(false)
 const ready = ref<boolean | null>(null)
+const axMissing = ref(false)
 let poll: number | null = null
 let searchTimer: number | null = null
 
@@ -230,6 +243,10 @@ async function clearAll() {
 }
 const moreItems = [[{ label: '清空全部记录', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: clearAll }]]
 
+async function openAxSettings() {
+  try { await api.post('/api/permissions/accessibility') } catch { notify.error('没能打开系统设置，请手动打开：隐私与安全性 → 辅助功能') }
+}
+
 async function toggle() {
   try { await api.toggleRecording() } catch { notify.error('没能开始听写，后台还没准备好') }
 }
@@ -244,6 +261,7 @@ onMounted(async () => {
       const was = recording.value
       recording.value = !!st.is_recording
       ready.value = !!st.ready
+      axMissing.value = st.accessibility_trusted === false
       if (was && !recording.value) { loadStats(); if (!query.value) loadHistory() }   // 一句说完就刷新
     } catch { ready.value = false }
   }, 1000)
@@ -252,6 +270,7 @@ onUnmounted(() => { if (poll) clearInterval(poll) })
 </script>
 
 <style scoped>
+.ax-alert { margin-bottom: 16px; }
 .greet { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .key {
   display: inline-flex; align-items: center; padding: 1px 10px; font-size: 20px; font-weight: 600;

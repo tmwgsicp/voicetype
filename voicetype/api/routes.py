@@ -12,6 +12,8 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
+from voicetype.platform.permissions import accessibility_trusted, request_accessibility
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
@@ -24,6 +26,8 @@ class StatusResponse(BaseModel):
     current_scene: str
     scene_display_name: str
     active_window: str
+    # 仅 macOS：False 表示快捷键和粘贴因缺辅助功能权限而无效 / macOS only: False means hotkeys and paste are blocked
+    accessibility_trusted: bool | None = None
 
 
 class SceneOverride(BaseModel):
@@ -54,6 +58,7 @@ async def get_status():
             current_scene="general",
             scene_display_name="General",
             active_window="",
+            accessibility_trusted=accessibility_trusted(),
         )
 
     scene = engine.scene_classifier.current_scene
@@ -66,7 +71,15 @@ async def get_status():
         current_scene=scene.name,
         scene_display_name=scene.display_name,
         active_window=f"{window.app_name} - {window.window_title}",
+        accessibility_trusted=accessibility_trusted(),
     )
+
+
+@router.post("/permissions/accessibility")
+async def open_accessibility_settings():
+    """macOS：请求辅助功能权限并打开设置页 / macOS: request Accessibility and open its settings pane."""
+    request_accessibility()
+    return {"success": True}
 
 
 @router.get("/check-microphone")
