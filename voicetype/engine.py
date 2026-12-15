@@ -56,6 +56,13 @@ from .config import get_config_dir
 
 logger = logging.getLogger(__name__)
 
+# 声纹前验证（本地 ASR）：只用人声片段比对 / local-ASR voiceprint check uses voiced audio only
+VOICEPRINT_SPEECH_RMS = 0.01          # 高于此音量算人声 / RMS above this counts as speech
+VOICEPRINT_SPEECH_SECONDS = 1.5       # 攒够这么多人声就比对 / verify once this much speech is collected
+VOICEPRINT_MIN_SPEECH_SECONDS = 0.6   # 短句：至少这么多人声 / short phrase: at least this much speech
+VOICEPRINT_PAUSE_SECONDS = 1.2        # 短句说完后的停顿 / pause that ends a short phrase
+VOICEPRINT_NO_SPEECH_TIMEOUT = 8.0    # 这么久没人说话就结束 / stop if nobody speaks for this long
+
 
 class VoiceTypingEngine:
     """Central engine coordinating all voice typing components."""
@@ -146,6 +153,8 @@ class VoiceTypingEngine:
         # Audio buffer for voiceprint verification
         self._audio_buffer: list[bytes] = []
         self._voiceprint_check_buffer: list[bytes] = []  # 声纹验证音频缓冲（VAD触发式）
+        self._voiceprint_voiced: list[bytes] = []  # 只含人声的片段，用于比对 / voiced frames only, used for matching
+        self._voiceprint_trailing_silence = 0  # 最近一段人声之后的静音字节数 / silence bytes since last voiced frame
         self._is_speaking = False  # 当前是否在说话（VAD状态）
         self._current_speech_verified = False  # 当前这段话是否已验证通过
         self._voiceprint_check_done = False  # 声纹是否已检查过（无论通过或拒绝）
@@ -596,6 +605,8 @@ class VoiceTypingEngine:
             self.pipeline.clear_context()
             self._audio_buffer.clear()  # Clear audio buffer
             self._voiceprint_check_buffer.clear()  # 清空声纹检查缓冲
+            self._voiceprint_voiced.clear()
+            self._voiceprint_trailing_silence = 0
             self._current_speech_verified = False  # 重置声纹验证状态
             self._voiceprint_check_done = False  # 重置检查完成标志
             self._voiceprint_checking_in_progress = False  # 重置验证进行中标志
@@ -797,6 +808,8 @@ class VoiceTypingEngine:
         # 3. 清理音频缓冲
         self._audio_buffer.clear()
         self._voiceprint_check_buffer.clear()
+        self._voiceprint_voiced.clear()
+        self._voiceprint_trailing_silence = 0
         self._is_speaking = False
         self._current_speech_verified = False
         self._speech_frame_count = 0
@@ -887,16 +900,40 @@ class VoiceTypingEngine:
         # 5. 验证未完成（<1秒）→ 不发送音频到 ASR（等待验证结果）
         
         if self._voiceprint_enabled and self._voiceprint_service:
-            # 累积音频到验证缓冲区
+            # 累积音频到验证缓冲区（全部音频，验证通过后整段送 ASR）
             self._voiceprint_check_buffer.append(pcm_data)
             total_check_bytes = sum(len(chunk) for chunk in self._voiceprint_check_buffer)
-            
-            # 当累积足够音频（1秒）且尚未验证时，进行声纹验证
-            if not self._voiceprint_check_done and total_check_bytes >= 16000 * 2 * 1.0:
+
+            # 只拿人声片段比对：录音开头（尤其唤醒后）常是静音，混进去会把本人判成别人。
+            # Match only voiced frames: the start (especially after a wake word) is often
+            # silence, which drags the score down and rejects the real speaker.
+            bps = 16000 * 2
+            if not self._voiceprint_check_done:
+                if self._calculate_audio_energy(pcm_data) >= VOICEPRINT_SPEECH_RMS:
+                    self._voiceprint_voiced.append(pcm_data)
+                    self._voiceprint_trailing_silence = 0
+                else:
+                    self._voiceprint_trailing_silence += len(pcm_data)
+            voiced_bytes = sum(len(c) for c in self._voiceprint_voiced)
+            enough_speech = voiced_bytes >= bps * VOICEPRINT_SPEECH_SECONDS
+            short_phrase_done = (voiced_bytes >= bps * VOICEPRINT_MIN_SPEECH_SECONDS
+                                 and self._voiceprint_trailing_silence >= bps * VOICEPRINT_PAUSE_SECONDS)
+
+            # 一直没人说话：静默结束，不算拒绝 / nobody spoke: end quietly, not a rejection
+            if (not self._voiceprint_check_done and voiced_bytes < bps * VOICEPRINT_MIN_SPEECH_SECONDS
+                    and total_check_bytes >= bps * VOICEPRINT_NO_SPEECH_TIMEOUT):
+                logger.info("No speech within %.0fs, stopping recording", VOICEPRINT_NO_SPEECH_TIMEOUT)
+                self._voiceprint_check_buffer.clear()
+                self._voiceprint_voiced.clear()
+                self._voiceprint_check_done = True
+                await self.stop_recording()
+                return
+
+            if not self._voiceprint_check_done and (enough_speech or short_phrase_done):
                 self._voiceprint_checking_in_progress = True
-                logger.info(f"✓ Accumulated {total_check_bytes / (16000 * 2):.1f}s audio, starting voiceprint verification")
+                logger.info(f"✓ Collected {voiced_bytes / bps:.1f}s of speech, starting voiceprint verification")
                 try:
-                    audio_bytes = b"".join(self._voiceprint_check_buffer)
+                    audio_bytes = b"".join(self._voiceprint_voiced)
                     
                     # 查找已注册的声纹
                     voiceprints_dir = get_config_dir() / "voiceprints"
@@ -926,6 +963,7 @@ class VoiceTypingEngine:
                                     # 清空所有缓冲区并停止录音
                                     self._audio_buffer.clear()
                                     self._voiceprint_check_buffer.clear()
+                                    self._voiceprint_voiced.clear()
                                     self._voiceprint_check_done = True
                                     await self.stop_recording()
                                     return
