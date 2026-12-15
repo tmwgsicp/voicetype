@@ -13,12 +13,7 @@
             <p class="card-subtitle">只识别您的声音，自动过滤杂音和他人声音</p>
           </div>
           <div class="header-right">
-            <el-switch
-              v-model="enabled"
-              @change="toggleEnabled"
-              active-text="已启用"
-              inactive-text="已禁用"
-            />
+            <USwitch v-model="enabled" :label="enabled ? '已启用' : '已禁用'" @change="toggleEnabled" />
           </div>
         </div>
 
@@ -81,12 +76,13 @@
                       <label>相似度阈值</label>
                       <span class="threshold-value">{{ vp.threshold.toFixed(2) }}</span>
                     </div>
-                    <el-slider
+                    <USlider
                       v-model="vp.threshold"
                       :min="0.4"
                       :max="0.8"
                       :step="0.05"
-                      @change="(val: number) => updateThreshold(vp.speaker_id, val)"
+                      class="my-2"
+                      @change="updateThreshold(vp.speaker_id, vp.threshold)"
                     />
                     <div class="threshold-scale">
                       <span>0.40 宽松</span>
@@ -106,24 +102,18 @@
     </div>
 
     <!-- Enrollment Dialog -->
-    <el-dialog
-      v-model="showEnrollDialog"
+    <UModal
+      v-model:open="showEnrollDialog"
       title="注册声纹"
-      width="500px"
-      :close-on-click-modal="false"
-      @close="resetEnrollDialog"
+      :dismissible="false"
+      @after:leave="resetEnrollDialog"
     >
+      <template #body>
       <!-- Step 0: Input Speaker ID -->
       <div v-if="enrollStep === 0" class="enroll-content">
-        <el-form :model="enrollData" label-width="80px">
-          <el-form-item label="用户 ID">
-            <el-input
-              v-model="enrollData.speaker_id"
-              placeholder="例如：user1"
-              maxlength="32"
-            />
-          </el-form-item>
-        </el-form>
+        <UFormField label="用户 ID">
+          <UInput v-model="enrollData.speaker_id" placeholder="例如：user1" :maxlength="32" class="w-full" />
+        </UFormField>
 
         <div class="enroll-guide">
           <div class="guide-title">多轮录音说明</div>
@@ -162,9 +152,7 @@
       <!-- Step 2: Processing -->
       <div v-if="enrollStep === 2" class="enroll-content">
         <div class="processing-ui">
-          <el-icon class="is-loading" :size="48" color="var(--accent)">
-            <Loading />
-          </el-icon>
+          <UIcon name="i-lucide-loader-circle" class="size-12 animate-spin text-primary" />
           <div class="processing-text">正在提取声纹特征...</div>
         </div>
       </div>
@@ -172,12 +160,12 @@
       <!-- Step 3: Success -->
       <div v-if="enrollStep === 3" class="enroll-content">
         <div class="success-ui">
-          <el-icon :size="64" color="var(--green)">
-            <SuccessFilled />
-          </el-icon>
+          <UIcon name="i-lucide-circle-check" class="size-16 text-success" />
           <div class="success-text">声纹注册成功！</div>
         </div>
       </div>
+
+      </template>
 
       <template #footer>
         <div v-if="enrollStep === 0" class="dialog-btn-row">
@@ -193,17 +181,17 @@
           <button class="btn btn-primary" @click="resetEnrollDialog">完成</button>
         </div>
       </template>
-    </el-dialog>
+    </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Loading, SuccessFilled } from '@element-plus/icons-vue'
+import { useFeedback } from '../composables/useFeedback'
 import { useApi } from '../composables/useApi'
 
 const api = useApi()
+const { notify, confirm } = useFeedback()
 
 const enabled = ref(false)
 const threshold = ref(0.40)
@@ -236,10 +224,10 @@ const toggleEnabled = async () => {
       threshold: threshold.value,
       provider: 'local'
     })
-    ElMessage.success(enabled.value ? '声纹识别已启用' : '声纹识别已禁用')
+    notify.success(enabled.value ? '声纹识别已启用' : '声纹识别已禁用')
   } catch (error: any) {
     const errorMsg = error?.response?.data?.detail || error?.message || '设置失败'
-    ElMessage.error(errorMsg)
+    notify.error(errorMsg)
     enabled.value = !enabled.value
   }
 }
@@ -282,7 +270,7 @@ const startRecording = async () => {
       }
     }, 1000)
   } catch (error) {
-    ElMessage.error('无法访问麦克风')
+    notify.error('无法访问麦克风')
     enrollStep.value = 0
   }
 }
@@ -314,7 +302,7 @@ const stopRecording = () => {
     enrollData.value.audioBlob = createWavBlob(audioBuffers, 16000)
     processEnrollment()
   } else {
-    ElMessage.error('录音数据为空')
+    notify.error('录音数据为空')
     enrollStep.value = 0
   }
 }
@@ -375,18 +363,18 @@ const processEnrollment = async () => {
     if (enrollRound.value < totalRounds) {
       enrollRound.value++
       suggestedText.value = suggestedTexts[Math.min(enrollRound.value - 1, suggestedTexts.length - 1)]
-      ElMessage.success(`第${enrollRound.value - 1}轮完成，继续第${enrollRound.value}轮`)
+      notify.success(`第${enrollRound.value - 1}轮完成，继续第${enrollRound.value}轮`)
       enrollStep.value = 0
       recordingTime.value = 0
       audioBuffers = []
     } else {
       enrollStep.value = 3
       await loadVoiceprints()
-      ElMessage.success(`声纹注册完成！共${totalRounds}轮`)
+      notify.success(`声纹注册完成！共${totalRounds}轮`)
     }
   } catch (error: any) {
     const errorMsg = error?.detail || error?.message || '注册失败'
-    ElMessage.error(errorMsg)
+    notify.error(errorMsg)
     showEnrollDialog.value = false
     enrollStep.value = 0
     enrollRound.value = 1
@@ -411,25 +399,21 @@ const resetEnrollDialog = () => {
 const updateThreshold = async (speakerId: string, threshold: number) => {
   try {
     await api.post(`/api/voiceprint/${speakerId}/threshold`, { threshold })
-    ElMessage.success('阈值已更新')
+    notify.success('阈值已更新')
     await loadVoiceprints()
   } catch (error) {
-    ElMessage.error('更新失败')
+    notify.error('更新失败')
   }
 }
 
 const deleteVoiceprint = async (speakerId: string) => {
+  if (!await confirm({ title: '删除声纹', message: `确定删除声纹「${speakerId}」？`, confirmText: '删除', danger: true })) return
   try {
-    await ElMessageBox.confirm(`确定删除声纹 "${speakerId}" 吗？`, '确认删除', {
-      type: 'warning',
-    })
     await api.del(`/api/voiceprint/${speakerId}`)
-    ElMessage.success('已删除')
+    notify.success('已删除')
     await loadVoiceprints()
-  } catch (error: any) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败')
-    }
+  } catch {
+    notify.error('删除失败')
   }
 }
 
@@ -463,9 +447,6 @@ watch(threshold, async (newValue) => {
 
 <style scoped>
 .dialog-btn-row { display: flex; justify-content: flex-end; gap: var(--space-sm); }
-:deep(.el-dialog) { border-radius: var(--radius-card) !important; }
-:deep(.el-slider__bar) { background: var(--accent) !important; }
-:deep(.el-switch.is-checked .el-switch__core) { background: var(--accent) !important; border-color: var(--accent) !important; }
 
 .voiceprint-manager {
   padding: 0;

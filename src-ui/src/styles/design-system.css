@@ -254,16 +254,3 @@ input:focus, select:focus, textarea:focus {
 .btn-icon.btn-danger:hover, .icon-btn.danger:hover {
   background: rgba(255, 59, 48, 0.1); color: var(--red); border-color: rgba(255, 59, 48, 0.3);
 }
-
-/* ---- element-plus 覆盖，统一到本设计系统 ---- */
-.el-button {
-  font-family: var(--font-system) !important; border-radius: var(--radius-control) !important;
-  font-weight: var(--weight-medium) !important;
-}
-.el-button--primary { background: var(--accent) !important; border-color: var(--accent) !important; }
-.el-button--primary:hover { background: var(--accent-hover) !important; border-color: var(--accent-hover) !important; }
-.el-button--danger { background: var(--red) !important; border-color: var(--red) !important; }
-.el-switch.is-checked .el-switch__core { background: var(--green) !important; border-color: var(--green) !important; }
-.el-message { border-radius: var(--radius-control) !important; box-shadow: var(--shadow-pop) !important; font-family: var(--font-system) !important; }
-.el-message-box { border-radius: var(--radius-card) !important; box-shadow: var(--shadow-pop) !important; }
-.el-dialog { border-radius: var(--radius-card) !important; box-shadow: var(--shadow-pop) !important; }

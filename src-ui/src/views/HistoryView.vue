@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { useFeedback } from '../composables/useFeedback'
 import { useApi } from '../composables/useApi'
 
 interface HistoryItem {
@@ -53,6 +53,7 @@ interface HistoryItem {
 }
 
 const api = useApi()
+const { notify, confirm } = useFeedback()
 const items = ref<HistoryItem[]>([])
 const query = ref('')
 const loading = ref(true)
@@ -88,38 +89,28 @@ async function copy(it: HistoryItem) {
     copiedId.value = it.id
     setTimeout(() => { if (copiedId.value === it.id) copiedId.value = null }, 1500)
   } catch {
-    ElMessage.error('复制失败')
+    notify.error('复制失败')
   }
 }
 
 async function remove(it: HistoryItem) {
-  try {
-    await ElMessageBox.confirm('确定删除这条记录吗？', '删除记录', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
-    })
-  } catch {
-    return  // 用户取消
-  }
+  if (!await confirm({ title: '删除记录', message: '确定删除这条记录吗？', confirmText: '删除', danger: true })) return
   try {
     await api.deleteHistoryItem(it.id)
     items.value = items.value.filter(x => x.id !== it.id)
   } catch {
-    ElMessage.error('删除失败')
+    notify.error('删除失败')
   }
 }
 
 async function onClear() {
-  try {
-    await ElMessageBox.confirm('确定清空全部听写历史吗？（统计数据不受影响）', '清空历史', {
-      confirmButtonText: '清空', cancelButtonText: '取消', type: 'warning',
-    })
-  } catch { return }
+  if (!await confirm({ title: '清空历史', message: '确定清空全部听写历史吗？（统计数据不受影响）', confirmText: '清空', danger: true })) return
   try {
     await api.clearHistory()
     items.value = []
-    ElMessage.success('历史已清空')
+    notify.success('历史已清空')
   } catch {
-    ElMessage.error('清空失败')
+    notify.error('清空失败')
   }
 }
 

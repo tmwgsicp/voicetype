@@ -406,7 +406,7 @@ voicetype/
 | 层级 | 技术 |
 |------|------|
 | **桌面框架** | Tauri 2.0 (Rust + WebView2) |
-| **前端** | Vue 3 + TypeScript + Vite + ElementPlus |
+| **前端** | Vue 3 + TypeScript + Vite + Nuxt UI |
 | **后端** | FastAPI + Uvicorn |
 | **本地 ASR** | Sherpa-ONNX (C++ 推理引擎 + ONNX Runtime) |
 | **云端 ASR** | 阿里云 DashScope / 腾讯云 / 讯飞 |
@@ -523,7 +523,7 @@ KWS 在后台持续监听麦克风,但:
 - [FastAPI](https://fastapi.tiangolo.com/) — 高性能 Python Web 框架
 - [Tauri](https://tauri.app/) — 现代化跨平台桌面框架
 - [Vue 3](https://vuejs.org/) — 渐进式 JavaScript 框架
-- [ElementPlus](https://element-plus.org/) — Vue 3 组件库
+- [Nuxt UI](https://ui.nuxt.com/) — Vue 3 组件库
 - [ONNX Runtime](https://onnxruntime.ai/) — 跨平台机器学习推理引擎
 
 ---

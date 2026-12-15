@@ -199,10 +199,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { useFeedback } from '../composables/useFeedback'
 import { useApi } from '../composables/useApi'
 
 const api = useApi()
+const { notify, confirm } = useFeedback()
 
 interface Scene {
   id: string
@@ -249,7 +250,7 @@ const loadScenes = async () => {
     }))
   } catch (error) {
     scenes.value = []
-    ElMessage.error('加载场景失败')
+    notify.error('加载场景失败')
     console.error(error)
   }
 }
@@ -267,11 +268,11 @@ const loadActiveScene = async () => {
 const switchToScene = async (scene: Scene) => {
   try {
     await api.post(`/api/scenes/switch/${scene.id}`, { manual: true })
-    ElMessage.success(`已切换到: ${scene.name}`)
+    notify.success(`已切换到: ${scene.name}`)
     activeScene.value = scene
     manualMode.value = true
   } catch (error) {
-    ElMessage.error('切换失败')
+    notify.error('切换失败')
     console.error(error)
   }
 }
@@ -279,11 +280,11 @@ const switchToScene = async (scene: Scene) => {
 const clearOverride = async () => {
   try {
     await api.post('/api/scenes/clear-override')
-    ElMessage.success('已切换为自动检测模式')
+    notify.success('已切换为自动检测模式')
     manualMode.value = false
     await loadActiveScene()
   } catch (error) {
-    ElMessage.error('操作失败')
+    notify.error('操作失败')
     console.error(error)
   }
 }
@@ -328,12 +329,12 @@ const removeAppRule = (index: number) => {
 
 const saveScene = async () => {
   if (!formData.value.name || !formData.value.prompt) {
-    ElMessage.warning('请填写场景名称和提示词')
+    notify.warning('请填写场景名称和提示词')
     return
   }
 
   if (hotkeyError.value) {
-    ElMessage.warning('请解决快捷键冲突')
+    notify.warning('请解决快捷键冲突')
     return
   }
 
@@ -342,37 +343,31 @@ const saveScene = async () => {
     
     if (isEdit) {
       await api.put(`/api/scenes/${formData.value.id}`, formData.value)
-      ElMessage.success('场景已更新')
+      notify.success('场景已更新')
     } else {
       await api.post('/api/scenes', formData.value)
-      ElMessage.success('场景已创建')
+      notify.success('场景已创建')
     }
     
     closeDialog()
     await loadScenes()
   } catch (error: any) {
     const message = error?.response?.data?.detail || error?.message || '保存失败'
-    ElMessage.error(message)
+    notify.error(message)
     console.error('保存场景错误:', error)
   }
 }
 
 const deleteScene = async (scene: Scene) => {
-  try {
-    await ElMessageBox.confirm(`确定删除场景「${scene.name}」？`, '删除场景', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
-    })
-  } catch {
-    return  // 用户取消
-  }
+  if (!await confirm({ title: '删除场景', message: `确定删除场景「${scene.name}」？`, confirmText: '删除', danger: true })) return
 
   try {
     await api.del(`/api/scenes/${scene.id}`)
-    ElMessage.success('场景已删除')
+    notify.success('场景已删除')
     await loadScenes()
   } catch (error: any) {
     const message = error?.response?.data?.detail || error?.message || '删除失败'
-    ElMessage.error(message)
+    notify.error(message)
     console.error('删除场景错误:', error)
   }
 }
@@ -388,9 +383,9 @@ const exportScenes = async () => {
     a.click()
     URL.revokeObjectURL(url)
     
-    ElMessage.success('场景已导出')
+    notify.success('场景已导出')
   } catch (error) {
-    ElMessage.error('导出失败')
+    notify.error('导出失败')
     console.error(error)
   }
 }
@@ -404,12 +399,12 @@ const importScenes = async () => {
       merge: importMerge.value,
     })
     
-    ElMessage.success(`已导入 ${result.imported} 个场景`)
+    notify.success(`已导入 ${result.imported} 个场景`)
     showImportDialog.value = false
     importData.value = ''
     await loadScenes()
   } catch (error) {
-    ElMessage.error('导入失败：格式错误')
+    notify.error('导入失败：格式错误')
     console.error(error)
   }
 }

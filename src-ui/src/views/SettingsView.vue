@@ -306,7 +306,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { useFeedback } from '../composables/useFeedback'
 import { useApi } from '../composables/useApi'
 import { useWebSocket } from '../composables/useWebSocket'
 import StatusBar from '../components/StatusBar.vue'
@@ -321,6 +321,7 @@ import NavIcon from '../components/NavIcon.vue'
 import { loadConfigWithMigration } from '../utils/configMigration'
 
 const api = useApi()
+const { notify } = useFeedback()
 const ws = useWebSocket()
 
 const activeTab = ref('overview')
@@ -410,12 +411,12 @@ const onSave = async () => {
     // config.json 是唯一数据源，由后端独占持久化。
     // 未修改的 Key 以打码形式回传，后端会自动丢弃、保留原值。
     await api.saveConfig({ ...config })
-    ElMessage.success('配置已保存')
+    notify.success('配置已保存')
     saveStatus.value = ''
     statusColor.value = 'success'
   } catch (error: any) {
     console.error('Save config error:', error)
-    ElMessage.error('保存失败: ' + (error.message || '未知错误'))
+    notify.error('保存失败: ' + (error.message || '未知错误'))
     saveStatus.value = ''
     statusColor.value = 'error'
   }
@@ -432,20 +433,20 @@ const onTest = async () => {
     if (result.llm && result.llm.status === 'ok') {
       saveStatus.value = `✓ LLM 连接正常 (${result.llm.model})`
       statusColor.value = 'success'
-      ElMessage.success(result.llm.message || 'LLM 连接测试通过')
+      notify.success(result.llm.message || 'LLM 连接测试通过')
     } else if (result.llm) {
       saveStatus.value = `✗ LLM 连接失败: ${result.llm.message}`
       statusColor.value = 'error'
-      ElMessage.error(result.llm.message || 'LLM 连接测试失败')
+      notify.error(result.llm.message || 'LLM 连接测试失败')
     } else {
       saveStatus.value = '✗ 测试失败'
       statusColor.value = 'error'
-      ElMessage.error('无法获取测试结果')
+      notify.error('无法获取测试结果')
     }
   } catch (error: any) {
     saveStatus.value = '✗ 请求失败'
     statusColor.value = 'error'
-    ElMessage.error(error.message || '网络请求失败')
+    notify.error(error.message || '网络请求失败')
   }
   
   setTimeout(() => { saveStatus.value = '' }, 5000)
@@ -473,7 +474,7 @@ onMounted(async () => {
 
   if (!serverData) {
     console.error('Failed to load config after retries')
-    ElMessage.warning('配置加载失败，使用默认值')
+    notify.warning('配置加载失败，使用默认值')
     return
   }
 

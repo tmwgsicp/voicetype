@@ -1,0 +1,21 @@
+/*
+ * Copyright (C) 2026 VoiceType Contributors
+ * Licensed under AGPL-3.0
+ *
+ * 主窗口样式入口：Tailwind + Nuxt UI，再叠加我们自己的设计 token（design-system.css）。
+ * Nuxt UI 的主色和中性色指向我们的 token，组件和手写部分用同一套颜色。
+ */
+@import 'tailwindcss';
+@import '@nuxt/ui';
+@import './design-system.css';
+
+@theme {
+  --font-sans: var(--font-system);
+}
+
+:root {
+  --ui-primary: var(--accent);
+  --ui-radius: 0.5rem;
+  --ui-bg: var(--bg-card);
+  --ui-text: var(--label);
+}

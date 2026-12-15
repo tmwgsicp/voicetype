@@ -181,10 +181,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { useFeedback } from '../composables/useFeedback'
 import { useApi } from '../composables/useApi'
 
 const api = useApi()
+const { notify, confirm } = useFeedback()
 
 interface Rule {
   id: string
@@ -248,7 +249,7 @@ const loadRules = async () => {
     const data = await api.get('/api/rules')
     rules.value = data.rules
   } catch (error) {
-    ElMessage.error('加载规则失败')
+    notify.error('加载规则失败')
     console.error(error)
   }
 }
@@ -260,7 +261,7 @@ const editRule = (rule: Rule) => {
 
 const saveRule = async () => {
   if (!formData.value.wrong || !formData.value.correct) {
-    ElMessage.warning('请填写错误发音和正确写法')
+    notify.warning('请填写错误发音和正确写法')
     return
   }
 
@@ -269,16 +270,16 @@ const saveRule = async () => {
     
     if (isEdit) {
       await api.put(`/api/rules/${formData.value.id}`, formData.value)
-      ElMessage.success('规则已更新')
+      notify.success('规则已更新')
     } else {
       await api.post('/api/rules', formData.value)
-      ElMessage.success('规则已创建')
+      notify.success('规则已创建')
     }
     
     closeDialog()
     await loadRules()
   } catch (error) {
-    ElMessage.error('保存失败')
+    notify.error('保存失败')
     console.error(error)
   }
 }
@@ -288,26 +289,20 @@ const toggleRule = async (rule: Rule) => {
     await api.put(`/api/rules/${rule.id}`, { enabled: !rule.enabled })
     rule.enabled = !rule.enabled
   } catch (error) {
-    ElMessage.error('更新失败')
+    notify.error('更新失败')
     console.error(error)
   }
 }
 
 const deleteRule = async (rule: Rule) => {
-  try {
-    await ElMessageBox.confirm(`确定删除规则「${rule.wrong} → ${rule.correct}」？`, '删除规则', {
-      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消',
-    })
-  } catch {
-    return  // 用户取消
-  }
+  if (!await confirm({ title: '删除规则', message: `确定删除规则「${rule.wrong} → ${rule.correct}」？`, confirmText: '删除', danger: true })) return
 
   try {
     await api.del(`/api/rules/${rule.id}`)
-    ElMessage.success('规则已删除')
+    notify.success('规则已删除')
     await loadRules()
   } catch (error) {
-    ElMessage.error('删除失败')
+    notify.error('删除失败')
     console.error(error)
   }
 }
@@ -323,9 +318,9 @@ const exportRules = async () => {
     a.click()
     URL.revokeObjectURL(url)
     
-    ElMessage.success('规则已导出')
+    notify.success('规则已导出')
   } catch (error) {
-    ElMessage.error('导出失败')
+    notify.error('导出失败')
     console.error(error)
   }
 }
@@ -339,12 +334,12 @@ const importRules = async () => {
       merge: importMerge.value,
     })
     
-    ElMessage.success(`已导入 ${result.imported} 条规则`)
+    notify.success(`已导入 ${result.imported} 条规则`)
     showImportDialog.value = false
     importData.value = ''
     await loadRules()
   } catch (error) {
-    ElMessage.error('导入失败：格式错误')
+    notify.error('导入失败：格式错误')
     console.error(error)
   }
 }
