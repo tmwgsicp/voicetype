@@ -24,7 +24,7 @@
       icon="i-lucide-shield-alert"
       title="快捷键还用不了：需要允许 VoiceType 使用辅助功能"
       description="在系统设置里打开 VoiceType 的开关，然后退出并重新打开 VoiceType。"
-      :actions="[{ label: '打开系统设置', color: 'neutral', onClick: openAxSettings }]"
+      :actions="[{ label: '打开系统设置', color: 'primary', onClick: openAxSettings }]"
       class="ax-alert"
     />
 
@@ -36,7 +36,7 @@
           <template v-if="config.sherpa_kws_enabled">也可以直接说唤醒词「{{ config.sherpa_keywords[0] }}」。</template>
         </p>
         <div class="tip-actions">
-          <UButton color="neutral" :icon="recording ? 'i-lucide-square' : 'i-lucide-mic'" @click="toggle">
+          <UButton color="primary" :icon="recording ? 'i-lucide-square' : 'i-lucide-mic'" @click="toggle">
             {{ recording ? '结束听写' : '现在试一下' }}
           </UButton>
           <UButton color="neutral" variant="ghost" @click="$emit('settings', 'shortcuts')">改快捷键</UButton>
@@ -45,7 +45,7 @@
 
       <div class="numbers">
         <div class="num"><b>{{ fmt(summary.total_chars) }}</b><span>字，累计听写</span></div>
-        <div class="num"><b>{{ typingSaved }}</b><span>省下的打字时间</span></div>
+        <div class="num saved"><b>{{ typingSaved }}</b><span>省下的打字时间</span></div>
         <div class="num"><b>{{ summary.streak_days || 0 }}</b><span>天连续使用</span></div>
         <div class="week">
           <div class="week-bars">
@@ -60,7 +60,7 @@
     </div>
 
     <div class="list-head">
-      <UInput v-model="query" icon="i-lucide-search" placeholder="搜索听写记录" class="w-64" size="sm" @update:model-value="onSearch" />
+      <UInput v-model="query" icon="i-lucide-search" placeholder="搜索听写记录" class="w-64" size="sm" />
       <UDropdownMenu :items="moreItems">
         <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" aria-label="更多" />
       </UDropdownMenu>
@@ -70,7 +70,7 @@
     <div v-else-if="!items.length" class="vt-list">
       <div class="vt-empty">
         <UIcon :name="query ? 'i-lucide-search-x' : 'i-lucide-audio-lines'" class="vt-empty-icon" />
-        <template v-if="query">没找到含「{{ query }}」的记录。</template>
+        <template v-if="query">没找到含「{{ query }}」的记录。<UButton color="primary" variant="link" size="sm" @click="query = ''">清除搜索</UButton></template>
         <template v-else>还没有听写记录。按 <span class="vt-kbd">{{ hotkeyParts(config.hotkey).join(' + ') }}</span> 说一句试试。</template>
       </div>
     </div>
@@ -103,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useApi } from '../composables/useApi'
 import { useFeedback } from '../composables/useFeedback'
 import { useSettings, hotkeyParts } from '../composables/useSettings'
@@ -208,10 +208,12 @@ async function loadHistory(reset = true) {
   }
 }
 function loadMore() { loadHistory(false) }
-function onSearch() {
+// 直接盯住输入框的值；原来挂在 update:model-value 上的处理在 UInput 里没有触发
+// Watch the value itself; the update:model-value handler never fired on UInput
+watch(query, () => {
   if (searchTimer) clearTimeout(searchTimer)
   searchTimer = window.setTimeout(() => loadHistory(true), 300)
-}
+})
 
 async function copy(it: HistoryItem) {
   try {
@@ -292,6 +294,8 @@ onUnmounted(() => { if (poll) clearInterval(poll) })
 .num { display: flex; align-items: baseline; gap: 6px; }
 .num b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--label); }
 .num span { font-size: 12.5px; color: var(--label-secondary); }
+/* 省下的时间是用 VoiceType 的回报，沿用旧版的蓝色强调 / time saved keeps the old blue emphasis */
+.num.saved b { color: var(--accent); }
 .week { border-top: 1px solid var(--separator); padding-top: 10px; margin-top: 2px; }
 .week-bars { display: flex; align-items: flex-end; gap: 4px; height: 32px; margin-bottom: 6px; }
 .week-bars span { flex: 1; border-radius: 3px 3px 0 0; background: var(--bg-fill-hover); }

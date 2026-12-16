@@ -65,6 +65,9 @@ function openSettings(section?: string) {
   settingsOpen.value = true
 }
 
+// 新手引导在 App 层，用窗口事件请求打开设置 / the onboarding lives in App and asks for settings by a window event
+window.addEventListener('vt-open-settings', (e) => openSettings((e as CustomEvent<string>).detail))
+
 async function openHelp() {
   const url = 'https://github.com/tmwgsicp/voicetype#readme'
   try {
@@ -90,7 +93,7 @@ if (q.get('settings')) openSettings(q.get('settings')!)
 .brand { display: flex; align-items: center; gap: 8px; padding: 0 10px 18px; font-size: 15px; font-weight: 700; color: var(--label); }
 .brand-mark {
   width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
-  background: var(--label); color: var(--bg-card);
+  background: var(--accent); color: #fff;
 }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
@@ -98,7 +101,8 @@ if (q.get('settings')) openSettings(q.get('settings')!)
   font-size: 14px; color: var(--label-secondary); text-align: left; transition: background 120ms, color 120ms;
 }
 .nav-item:hover { background: var(--bg-fill); color: var(--label); }
-.nav-item.active { background: var(--bg-card); color: var(--label); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.nav-item.active { background: var(--accent); color: #fff; font-weight: 500; }
+.nav-item.active :deep(svg) { color: #fff; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .main {
   flex: 1; min-width: 0; overflow-y: auto; padding: 36px 40px 48px;

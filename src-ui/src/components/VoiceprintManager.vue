@@ -25,7 +25,7 @@
           <div class="vt-row-title">还没有声纹</div>
           <div class="vt-row-desc">朗读 {{ totalRounds }} 句话，每句几秒，用来认出你的声音。</div>
         </div>
-        <UButton color="neutral" @click="openEnroll()">录入声纹</UButton>
+        <UButton color="primary" @click="openEnroll()">录入声纹</UButton>
       </div>
 
       <template v-else>
@@ -151,7 +151,7 @@
       <template #footer>
         <div v-if="enrollStep === 0" class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="showEnrollDialog = false">取消</UButton>
-          <UButton color="neutral" :disabled="!enrollData.speaker_id.trim()" @click="startRecording">
+          <UButton color="primary" :disabled="!enrollData.speaker_id.trim()" @click="startRecording">
             {{ enrollRound === 1 ? '开始录音' : `继续第 ${enrollRound} 句` }}
           </UButton>
         </div>
@@ -159,7 +159,7 @@
           <UButton color="error" variant="soft" @click="stopRecording">停止录音</UButton>
         </div>
         <div v-if="enrollStep === 3" class="dialog-btn-row">
-          <UButton color="neutral" @click="resetEnrollDialog">完成</UButton>
+          <UButton color="primary" @click="resetEnrollDialog">完成</UButton>
         </div>
       </template>
     </UModal>

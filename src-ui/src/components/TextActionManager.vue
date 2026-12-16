@@ -16,7 +16,7 @@
         <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
           <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" square title="更多" aria-label="更多" />
         </UDropdownMenu>
-        <UButton color="neutral" icon="i-lucide-plus" @click="openAdd">新动作</UButton>
+        <UButton color="primary" icon="i-lucide-plus" @click="openAdd">新动作</UButton>
       </div>
     </div>
 
@@ -75,7 +75,7 @@
       <template #footer>
         <div class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="dialogOpen = false">取消</UButton>
-          <UButton color="neutral" :loading="saving" @click="submitDialog">保存</UButton>
+          <UButton color="primary" :loading="saving" @click="submitDialog">保存</UButton>
         </div>
       </template>
     </UModal>

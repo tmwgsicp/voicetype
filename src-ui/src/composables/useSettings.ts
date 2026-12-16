@@ -8,6 +8,7 @@
  * what actually changed (a hotkey edit does not restart ASR, and so on).
  */
 import { reactive, ref, watch } from 'vue'
+import { emit } from '@tauri-apps/api/event'
 import { useApi } from './useApi'
 import { useFeedback } from './useFeedback'
 import { loadConfigWithMigration } from '../utils/configMigration'
@@ -62,6 +63,8 @@ export function useSettings() {
     try {
       await api.saveConfig(changes)
       takeSnapshot()
+      // 通知悬浮条等其他窗口（快捷键提示要跟着变）/ tell other windows, e.g. the floating bar's hotkey label
+      emit('config-saved', changes).catch(() => {})
     } catch (e: any) {
       notify.error('设置没保存上：' + (e?.message || '后台没响应，稍后再试'))
     } finally {
@@ -107,6 +110,8 @@ export function hotkeyParts(hotkey: string): string[] {
     ctrl: 'Ctrl', ctrl_l: 'Ctrl', ctrl_r: 'Ctrl', alt: 'Alt', alt_l: 'Alt', alt_r: 'Alt', alt_gr: 'AltGr',
     shift: 'Shift', shift_l: 'Shift', shift_r: 'Shift', cmd: 'Win', cmd_l: 'Win', cmd_r: 'Win',
     space: 'Space', enter: 'Enter', tab: 'Tab', esc: 'Esc', caps_lock: 'CapsLock',
+    up: '↑', down: '↓', left: '←', right: '→', page_up: 'PageUp', page_down: 'PageDown',
+    backspace: 'Backspace', delete: 'Delete', home: 'Home', end: 'End', insert: 'Insert',
   }
   return (hotkey || '').split('+').filter(Boolean).map(p => {
     const k = p.replace(/^<|>$/g, '').toLowerCase()
@@ -127,7 +132,16 @@ export function hotkeyFromEvent(e: KeyboardEvent): string {
   if (/^F\d{1,2}$/.test(key)) main = `<${key.toLowerCase()}>`
   else if (key === ' ') main = '<space>'
   else if (key.length === 1) main = key.toLowerCase()
-  else main = `<${key.toLowerCase()}>`
+  else {
+    // 浏览器键名转 pynput 键名，否则 <arrowup> 之类会让热键监听启动失败
+    // Browser key names to pynput's; pynput rejects names like <arrowup>
+    const pynput: Record<string, string> = {
+      arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right',
+      pageup: 'page_up', pagedown: 'page_down', escape: 'esc', capslock: 'caps_lock',
+    }
+    const k = key.toLowerCase()
+    main = `<${pynput[k] || k}>`
+  }
   parts.push(main)
   return parts.join('+')
 }

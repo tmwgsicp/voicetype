@@ -7,13 +7,13 @@
     <div class="vt-page-head">
       <div>
         <h1 class="vt-title">场景</h1>
-        <p class="vt-subtitle">不同应用里用不同的整理方式</p>
+        <p class="vt-subtitle">不同应用里用不同的整理方式<template v-if="scenes.length"> · 共 {{ scenes.length }} 个，自定义 {{ customCount }} 个</template></p>
       </div>
       <div class="head-actions">
         <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
           <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" aria-label="更多" />
         </UDropdownMenu>
-        <UButton color="neutral" icon="i-lucide-plus" @click="openNew">新建场景</UButton>
+        <UButton color="primary" icon="i-lucide-plus" @click="openNew">新建场景</UButton>
       </div>
     </div>
 
@@ -43,12 +43,12 @@
         :class="['vt-row', 'vt-row-hover', { 'is-disabled': !scene.enabled }]"
         @click="editScene(scene)"
       >
-        <div class="scene-icon"><UIcon v-if="SCENE_ICONS[scene.id]" :name="SCENE_ICONS[scene.id]" class="size-4" /><span v-else>{{ scene.name.slice(0, 1) }}</span></div>
+        <div class="scene-icon" :style="tileStyle(scene)"><UIcon v-if="iconOf(scene)" :name="iconOf(scene)!" class="size-4" /><span v-else>{{ scene.name.slice(0, 1) }}</span></div>
         <div class="vt-row-main">
           <div class="vt-row-title scene-title">
             <span class="truncate">{{ scene.name }}</span>
             <span v-if="activeScene?.id === scene.id" class="active-dot" title="正在使用" />
-            <span v-if="scene.builtin" class="vt-meta">内置</span>
+            <UBadge v-if="scene.builtin" color="success" variant="soft" size="sm">内置</UBadge>
           </div>
           <div class="vt-row-desc one-line">{{ summary(scene) }}</div>
         </div>
@@ -83,6 +83,18 @@
                 <div class="vt-row-title">名称</div>
               </div>
               <UInput v-model="formData.name" placeholder="例如：写周报" :disabled="readonly" class="name-input" />
+            </div>
+            <div v-if="!readonly" class="vt-row">
+              <div class="vt-row-main">
+                <div class="vt-row-title">图标</div>
+              </div>
+              <div class="icon-picks">
+                <button
+                  v-for="ic in ICON_CHOICES" :key="ic" type="button"
+                  :class="['icon-pick', { on: formData.icon === ic }]" :aria-label="ic"
+                  @click="formData.icon = ic"
+                ><UIcon :name="ic" class="size-4" /></button>
+              </div>
             </div>
           </div>
 
@@ -156,7 +168,7 @@
           </template>
           <template v-else>
             <UButton color="neutral" variant="outline" @click="closeDialog">取消</UButton>
-            <UButton color="neutral" @click="saveScene">保存</UButton>
+            <UButton color="primary" @click="saveScene">保存</UButton>
           </template>
         </div>
       </template>
@@ -173,7 +185,7 @@
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton color="neutral" variant="outline" @click="showImportDialog = false">取消</UButton>
-          <UButton color="neutral" @click="importScenes">导入</UButton>
+          <UButton color="primary" @click="importScenes">导入</UButton>
         </div>
       </template>
     </UModal>
@@ -187,6 +199,34 @@ const SCENE_ICONS: Record<string, string> = {
   general: 'i-lucide-file-text', code: 'i-lucide-code-xml', document: 'i-lucide-notebook-pen',
   terminal: 'i-lucide-square-terminal', email: 'i-lucide-mail', chat: 'i-lucide-message-circle',
   translate_to_en: 'i-lucide-languages',
+}
+
+// 自定义场景可选的图标 / icons a custom scene can pick
+const ICON_CHOICES = [
+  'i-lucide-message-circle', 'i-lucide-mail', 'i-lucide-file-text', 'i-lucide-code-xml', 'i-lucide-square-terminal',
+  'i-lucide-languages', 'i-lucide-briefcase', 'i-lucide-pen-line', 'i-lucide-presentation', 'i-lucide-list-checks',
+  'i-lucide-graduation-cap', 'i-lucide-heart',
+]
+// 场景身份色：每个场景一个固定色相，图标底块用它的浅底，便于一眼认出 / identity hues so scenes are told apart at a glance
+const SCENE_HUES: Record<string, string> = {
+  code: '#0a84ff', document: '#ff9500', terminal: '#5e5ce6', email: '#af52de', chat: '#34c759',
+  translate_to_en: '#30b0c7', general: '#8e8e93',
+}
+const HUE_CYCLE = ['#0a84ff', '#ff9500', '#af52de', '#34c759', '#30b0c7', '#ff2d55', '#5e5ce6']
+function hueOf(scene: { id: string }) {
+  if (SCENE_HUES[scene.id]) return SCENE_HUES[scene.id]
+  let h = 0
+  for (const ch of scene.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return HUE_CYCLE[h % HUE_CYCLE.length]
+}
+function tileStyle(scene: { id: string }) {
+  const c = hueOf(scene)
+  return { color: c, background: `color-mix(in srgb, ${c} 14%, transparent)` }
+}
+// 自己选的图标优先，其次内置线条图标；数据里的 emoji 不显示 / chosen icon first, then built-in; data emoji are ignored
+function iconOf(scene: { id: string; icon?: string }) {
+  if (scene.icon?.startsWith('i-')) return scene.icon
+  return SCENE_ICONS[scene.id]
 }
 
 import { ref, computed, onMounted } from 'vue'
@@ -209,6 +249,7 @@ interface Scene {
 }
 
 const scenes = ref<Scene[]>([])
+const customCount = computed(() => scenes.value.filter(x => !x.builtin).length)
 const activeScene = ref<Scene | null>(null)
 const manualMode = ref(false)
 
@@ -225,7 +266,7 @@ const formData = ref({
   id: '',
   name: '',
   prompt: '',
-  icon: '💬',
+  icon: 'i-lucide-message-circle',
   hotkey: '',
   app_rules: [] as string[],
 })
@@ -447,7 +488,7 @@ const closeDialog = () => {
     id: '',
     name: '',
     prompt: '',
-    icon: '💬',
+    icon: 'i-lucide-message-circle',
     hotkey: '',
     app_rules: [],
   }
@@ -482,8 +523,8 @@ onMounted(() => {
 
 .app-chips { display: flex; gap: 4px; flex-shrink: 0; max-width: 40%; overflow: hidden; }
 .app-chip {
-  padding: 2px 8px; border-radius: 6px; background: var(--bg-fill);
-  font-size: 12px; color: var(--label-secondary); white-space: nowrap;
+  padding: 2px 8px; border-radius: 6px; background: var(--accent-tint);
+  font-size: 12px; color: var(--accent); white-space: nowrap;
   max-width: 120px; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -492,7 +533,13 @@ onMounted(() => {
 .editor .vt-section-head:first-child { margin-top: 0; }
 .block-row { flex-direction: column; align-items: stretch; gap: 8px; }
 .name-input { width: 220px; }
-.icon-input { width: 64px; }
+.icon-picks { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 300px; }
+.icon-pick {
+  width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  color: var(--label-secondary); background: transparent; border: 1px solid transparent; cursor: pointer;
+}
+.icon-pick:hover { background: var(--bg-fill); }
+.icon-pick.on { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
 .hotkey-input { width: 200px; }
 .field-error { font-size: 12px; color: var(--red); margin-top: 4px; }
 

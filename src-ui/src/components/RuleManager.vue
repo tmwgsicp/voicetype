@@ -16,7 +16,7 @@
         <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
           <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" square title="更多" aria-label="更多" />
         </UDropdownMenu>
-        <UButton color="neutral" icon="i-lucide-plus" @click="showAddDialog = true">新词</UButton>
+        <UButton color="primary" icon="i-lucide-plus" @click="showAddDialog = true">新词</UButton>
       </div>
     </div>
 
@@ -68,11 +68,11 @@
       >
         <div class="vt-row-main">
           <div class="vt-row-title rule-pair">
-            <span class="rule-word">{{ rule.wrong }}</span>
+            <span :class="['rule-word', { wrong: rule.correct !== rule.wrong }]">{{ rule.wrong }}</span>
             <!-- 错词与正确词相同（导入的纯术语）时只显示一个词 / plain term when both sides match -->
             <template v-if="rule.correct !== rule.wrong">
               <span class="rule-arrow"><UIcon name="i-lucide-arrow-right" /></span>
-              <span class="rule-word">{{ rule.correct }}</span>
+              <span class="rule-word right">{{ rule.correct }}</span>
             </template>
           </div>
           <div class="vt-meta rule-meta">
@@ -111,7 +111,7 @@
       <template #footer>
         <div class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="closeDialog">取消</UButton>
-          <UButton color="neutral" @click="saveRule">保存</UButton>
+          <UButton color="primary" @click="saveRule">保存</UButton>
         </div>
       </template>
     </UModal>
@@ -135,7 +135,7 @@
       <template #footer>
         <div class="dialog-btn-row">
           <UButton color="neutral" variant="outline" @click="showImportDialog = false">取消</UButton>
-          <UButton color="neutral" @click="importRules">导入</UButton>
+          <UButton color="primary" @click="importRules">导入</UButton>
         </div>
       </template>
     </UModal>
@@ -434,6 +434,9 @@ onMounted(() => {
 .rule-row.disabled .vt-row-main { opacity: 0.45; }
 .rule-pair { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rule-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 旧版的红错绿对：一眼看出把什么改成了什么 / the old red-wrong, green-right pairing */
+.rule-word.wrong { color: var(--red); }
+.rule-word.right { color: var(--green); font-weight: 500; }
 .rule-arrow {
   display: inline-flex;
   align-items: center;

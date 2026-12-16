@@ -114,14 +114,22 @@
                     <div class="vt-row-title">{{ config.asr_provider === 'tencent' ? 'SecretId' : 'API Key' }}</div>
                     <div class="vt-row-desc">{{ config.asr_provider === 'tencent' ? '在腾讯云控制台获取。' : '阿里云百炼的 Key，空着就用下面 AI 整理的 Key。' }}</div>
                   </div>
-                  <UInput v-model="config.asr_api_key" type="password" class="w-64" placeholder="粘贴到这里" />
+                  <UInput v-model="config.asr_api_key" :type="shownKeys.asr_api_key ? 'text' : 'password'" class="w-64" placeholder="粘贴到这里" :ui="{ trailing: 'pe-1' }">
+                  <template #trailing>
+                    <UButton color="neutral" variant="link" size="sm" :icon="shownKeys.asr_api_key ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="shownKeys.asr_api_key ? '隐藏' : '显示'" @click="shownKeys.asr_api_key = !shownKeys.asr_api_key" />
+                  </template>
+                </UInput>
                 </div>
                 <div v-if="config.asr_provider === 'tencent'" class="vt-row">
                   <div class="vt-row-main">
                     <div class="vt-row-title">SecretKey</div>
                     <div class="vt-row-desc">和 SecretId 成对，在同一个页面。</div>
                   </div>
-                  <UInput v-model="config.asr_secret_key" type="password" class="w-64" placeholder="粘贴到这里" />
+                  <UInput v-model="config.asr_secret_key" :type="shownKeys.asr_secret_key ? 'text' : 'password'" class="w-64" placeholder="粘贴到这里" :ui="{ trailing: 'pe-1' }">
+                  <template #trailing>
+                    <UButton color="neutral" variant="link" size="sm" :icon="shownKeys.asr_secret_key ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="shownKeys.asr_secret_key ? '隐藏' : '显示'" @click="shownKeys.asr_secret_key = !shownKeys.asr_secret_key" />
+                  </template>
+                </UInput>
                 </div>
                 <div class="vt-row">
                   <div class="vt-row-main">
@@ -164,7 +172,11 @@
                   <div class="vt-row-title">API Key</div>
                   <div class="vt-row-desc">用来去口头禅、加标点、改写；任何 OpenAI 兼容服务都行。</div>
                 </div>
-                <UInput v-model="config.llm_api_key" type="password" class="w-64" placeholder="sk-..." />
+                <UInput v-model="config.llm_api_key" :type="shownKeys.llm_api_key ? 'text' : 'password'" class="w-64" placeholder="sk-..." :ui="{ trailing: 'pe-1' }">
+                  <template #trailing>
+                    <UButton color="neutral" variant="link" size="sm" :icon="shownKeys.llm_api_key ? 'i-lucide-eye-off' : 'i-lucide-eye'" :aria-label="shownKeys.llm_api_key ? '隐藏' : '显示'" @click="shownKeys.llm_api_key = !shownKeys.llm_api_key" />
+                  </template>
+                </UInput>
               </div>
               <div class="vt-row">
                 <div class="vt-row-main">
@@ -236,7 +248,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { getThemePref, setThemePref, type ThemePref } from '../utils/theme'
 import { useApi } from '../composables/useApi'
 import { useFeedback } from '../composables/useFeedback'
@@ -275,6 +287,8 @@ const hotkeys: { key: HotkeyField; title: string; desc: string }[] = [
   { key: 'edit_hotkey', title: '改写选中文字', desc: '选中文字后按，弹出翻译、润色、精简等动作。' },
   { key: 'reply_hotkey', title: '帮我回复', desc: '选中对方的消息后按，用中文说想法，生成地道英文回复。' },
 ]
+// 密钥框可点眼睛看一眼刚粘贴的内容 / the eye button reveals a pasted key
+const shownKeys = reactive({ asr_api_key: false, asr_secret_key: false, llm_api_key: false })
 const recordingKey = ref<HotkeyField | null>(null)
 function startRecord(key: HotkeyField) { recordingKey.value = key }
 function onRecordKey(e: KeyboardEvent, key: HotkeyField) {
@@ -317,9 +331,9 @@ function setProvider(value: string) {
   config.asr_provider = value
   if (value === 'sherpa') config.asr_model = 'sherpa-local'
   else if (value === 'tencent') {
-    if (!config.asr_model.startsWith('16k_')) config.asr_model = '16k_zh_en'
+    if (!(config.asr_model || '').startsWith('16k_')) config.asr_model = '16k_zh_en'
   } else {
-    if (!config.asr_model.startsWith('qwen')) config.asr_model = 'qwen3-asr-flash-realtime'
+    if (!(config.asr_model || '').startsWith('qwen')) config.asr_model = 'qwen3-asr-flash-realtime'
     // 阿里云 ASR 与 AI 整理共用一个 Key / Aliyun ASR shares the LLM's DashScope key
     if (!config.asr_api_key && config.llm_api_key) config.asr_api_key = config.llm_api_key
   }

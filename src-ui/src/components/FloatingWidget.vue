@@ -5,15 +5,15 @@
   悬浮条：保留旧版的样子——一直可见的深色胶囊、左侧音量条、右侧状态或实时文字，
   待机青 / 加载蓝 / 录音红 / 转写紫，录音和转写带辉光。另外从成熟产品借了几处：
   录音时右侧有停止键（Wispr Flow），转写时是跳动的点（Wispr Flow），长句左端渐隐只露最新的字（Superwhisper），
-  快捷键从配置读而不是写死 F9，右键直接打开主窗口（原菜单在 52px 高的窗口里显示不全）。
+  快捷键从配置读而不是写死 F9。右键菜单（状态、打开主窗口、退出）改用系统原生菜单，不再受 52px 窗口高度限制。
   The floating bar keeps the old look: an always-visible dark capsule, level bars on the left, state or
   live caption on the right, in the old four state colours with a glow. Borrowed: a stop button and
-  transcribing dots (Wispr Flow), a caption that fades at its left end (Superwhisper), the real hotkey,
-  and right-click opening the main window (the old menu did not fit the 52px window).
+  transcribing dots (Wispr Flow), a caption that fades at its left end (Superwhisper), and the real hotkey.
+  The right-click menu (state, open main window, quit) is a native menu, so the 52px window no longer clips it.
 -->
 <template>
-  <div class="fw-root" @contextmenu.prevent="openMain">
-    <div :class="['capsule', state]" title="点一下开始或结束听写，右键打开主窗口" @mousedown.left="onMouseDown">
+  <div class="fw-root" @contextmenu.prevent="showMenu">
+    <div :class="['capsule', state]" title="点一下开始或结束听写，右键看更多" @mousedown.left="onMouseDown">
       <div v-if="state === 'processing'" class="dots"><i /><i /><i /></div>
       <div v-else class="bars">
         <span v-for="(h, i) in barHeights" :key="i" :style="{ height: h + '%' }" />
@@ -29,6 +29,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { listen } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { Menu } from '@tauri-apps/api/menu'
+import { exit } from '@tauri-apps/plugin-process'
 import { hotkeyParts } from '../composables/useSettings'
 
 type State = 'loading' | 'standby' | 'recording' | 'processing'
@@ -107,6 +109,22 @@ async function onToggle() {
 function openMain() {
   invoke('show_main_window').catch(() => {})
 }
+const stateNames: Record<State, string> = { loading: '加载中', standby: '待机', recording: '正在听写', processing: '正在整理' }
+async function showMenu() {
+  try {
+    const menu = await Menu.new({
+      items: [
+        { id: 'state', text: `状态：${stateNames[state.value]}`, enabled: false },
+        { item: 'Separator' },
+        { id: 'open', text: '打开 VoiceType', action: openMain },
+        { id: 'quit', text: '退出', action: () => { exit(0).catch(() => {}) } },
+      ],
+    })
+    await menu.popup()
+  } catch {
+    openMain()
+  }
+}
 
 function setCaption(text: string) {
   const t = (text || '').trim()
@@ -150,9 +168,14 @@ onMounted(async () => {
         break
       case 'final_complete':
         if (state.value === 'processing') state.value = 'standby'
-        scheduleCaptionClear(300)
+        scheduleCaptionClear()  // 整理好的文字停留 2.5 秒再消失 / the final text stays 2.5s
         break
     }
+  })
+
+  await listen<Record<string, any>>('config-saved', (event) => {
+    const hk = event.payload?.hotkey
+    if (hk) keys.value = hotkeyParts(hk)
   })
 
   await listen<any>('backend-status', (event) => {

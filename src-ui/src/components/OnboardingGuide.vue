@@ -32,7 +32,7 @@
           <h2 class="ob-title">三步开始</h2>
           <p class="ob-sub">在任意应用里都能用</p>
           <div class="ob-steps">
-            <div class="ob-howto"><span class="num">1</span><div><b>按 <kbd>F9</kbd></b><span>或点击屏幕底部的胶囊，开始录音（变红）</span></div></div>
+            <div class="ob-howto"><span class="num">1</span><div><b>按 <kbd>{{ hotkeyParts(config.hotkey).join(' + ') }}</kbd></b><span>或点击屏幕底部的胶囊，开始录音（变红）</span></div></div>
             <div class="ob-howto"><span class="num">2</span><div><b>说话</b><span>说完停顿约 1 秒，自动识别</span></div></div>
             <div class="ob-howto"><span class="num">3</span><div><b>自动上屏</b><span>文字直接输入到光标位置</span></div></div>
           </div>
@@ -43,7 +43,7 @@
           <h2 class="ob-title">开启 AI 优化（可选）</h2>
           <p class="ob-sub">配置一个 OpenAI 兼容的 LLM Key，识别结果会自动去口语、加标点、纠错</p>
           <div class="ob-note">
-            不配置也能用（本地识别 + 基础上屏），随时可在「模型与密钥」里补上。
+            不配置也能用（本地识别 + 基础上屏），随时可在「设置 → AI 整理」里补上。
           </div>
           <div class="ob-cta">
             <UButton color="neutral" variant="soft" block class="ob-cta-btn" @click="openSettings">现在去配置</UButton>
@@ -71,6 +71,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import NavIcon from './NavIcon.vue'
+import { useSettings, hotkeyParts } from '../composables/useSettings'
+
+const { config } = useSettings()
 
 const visible = ref(false)
 const done = ref(false)
@@ -79,7 +82,10 @@ const show = computed(() => visible.value && !done.value)
 
 function skip() { done.value = true; localStorage.setItem('voicetype_guide_completed', 'true') }
 function complete() { done.value = true; localStorage.setItem('voicetype_guide_completed', 'true') }
-function openSettings() { /* 已在设置窗口内，关闭引导即到「模型与密钥」由用户自行点开 */ complete() }
+function openSettings() {
+  complete()
+  window.dispatchEvent(new CustomEvent('vt-open-settings', { detail: 'llm' }))
+}
 
 onMounted(() => {
   if (!localStorage.getItem('voicetype_guide_completed')) visible.value = true
